@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { getListMessagesQueryKey, getListChatsQueryKey } from '@workspace/api-client-react';
 
@@ -6,13 +6,17 @@ export function useStreamChat(chatId: number | null) {
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamContent, setStreamContent] = useState('');
   const [streamStatus, setStreamStatus] = useState<string | null>(null);
+  const [lastFullContent, setLastFullContent] = useState<string | null>(null);
+  const contentRef = useRef('');
   const queryClient = useQueryClient();
 
   const streamMessage = useCallback(async (content: string) => {
     if (!chatId) return;
     setIsStreaming(true);
     setStreamContent('');
-    setStreamStatus('Thinking...');
+    setStreamStatus('Думаю...');
+    setLastFullContent(null);
+    contentRef.current = '';
 
     try {
       const response = await fetch(`/api/chats/${chatId}/stream`, {
@@ -33,7 +37,6 @@ export function useStreamChat(chatId: number | null) {
 
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split('\n');
-        
         buffer = lines.pop() || '';
 
         for (const line of lines) {
@@ -41,30 +44,29 @@ export function useStreamChat(chatId: number | null) {
           try {
             const event = JSON.parse(line);
             if (event.type === 'chunk' && event.content) {
-              setStreamContent(prev => prev + event.content);
+              contentRef.current += event.content;
+              setStreamContent(contentRef.current);
             } else if (event.type === 'status' && event.status) {
               setStreamStatus(event.status);
             } else if (event.type === 'done') {
+              setLastFullContent(contentRef.current);
               setIsStreaming(false);
               setStreamStatus(null);
+              setStreamContent('');
               queryClient.invalidateQueries({ queryKey: getListMessagesQueryKey(chatId) });
               queryClient.invalidateQueries({ queryKey: getListChatsQueryKey() });
             } else if (event.type === 'error') {
               setIsStreaming(false);
               setStreamStatus(null);
-              console.error(event.content);
             }
-          } catch (e) {
-            console.error('Error parsing event', e);
-          }
+          } catch { /* ignore parse errors */ }
         }
       }
-    } catch (error) {
-      console.error('Stream error:', error);
+    } catch {
       setIsStreaming(false);
       setStreamStatus(null);
     }
   }, [chatId, queryClient]);
 
-  return { isStreaming, streamContent, streamStatus, streamMessage };
+  return { isStreaming, streamContent, streamStatus, streamMessage, lastFullContent };
 }
