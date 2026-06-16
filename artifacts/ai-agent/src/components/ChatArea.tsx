@@ -1,10 +1,16 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import {
   useListMessages, useGetChat,
-  getListMessagesQueryKey, getGetChatQueryKey, useWriteFile
+  getListMessagesQueryKey, getGetChatQueryKey,
+  useWriteFile, useExecuteCommand
 } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { getListChatsQueryKey } from "@workspace/api-client-react";
 import { useStreamChat } from "@/hooks/use-stream-chat";
-import { Send, Paperclip, Copy, Check, Loader2, Zap, FileCode, Terminal } from "lucide-react";
+import {
+  Send, Paperclip, Copy, Check, Loader2, Zap,
+  FileCode, Terminal, Play, ChevronDown, CheckCircle2
+} from "lucide-react";
 
 /* ─────────────── Octopus animation ─────────────── */
 function OctopusIcon({ swimming, size = 64 }: { swimming: boolean; size?: number }) {
@@ -23,27 +29,19 @@ function CompletionBurst() {
   return (
     <div className="completion-overlay absolute inset-0 flex items-center justify-center z-20 pointer-events-none">
       <div className="relative flex items-center justify-center">
-        {/* Rings */}
         {[0, 1, 2].map(i => (
           <div key={i} className={`absolute rounded-full border-2 ${["burst-ring", "burst-ring-2", "burst-ring-3"][i]}`}
             style={{ width: 80, height: 80, borderColor: colors[i % 2], opacity: 0 }} />
         ))}
-        {/* Sparkles */}
         {Array.from({ length: 8 }).map((_, i) => {
           const angle = (i / 8) * 360;
           const dist = 60 + (i % 3) * 15;
           return (
             <div key={i} className="burst-sparkle absolute"
-              style={{
-                width: 8, height: 8, borderRadius: "50%",
-                background: colors[i % colors.length],
-                transform: `rotate(${angle}deg) translateX(${dist}px)`,
-                animationDelay: `${i * 0.06}s`,
-                opacity: 0,
-              }} />
+              style={{ width: 8, height: 8, borderRadius: "50%", background: colors[i % colors.length],
+                transform: `rotate(${angle}deg) translateX(${dist}px)`, animationDelay: `${i * 0.06}s`, opacity: 0 }} />
           );
         })}
-        {/* Center icon */}
         <div className="relative z-10">
           <img src="/synapse-icon.webp" alt="" className="w-16 h-16 rounded-2xl" />
         </div>
@@ -69,89 +67,164 @@ function CodeBlock({ code, lang }: { code: string; lang?: string }) {
   );
 }
 
-/* ─────────────── Parsed action badge ─────────────── */
-function ActionBadge({ type, label }: { type: "file" | "cmd"; label: string }) {
+/* ─────────────── Command confirmation badge ─────────────── */
+type CmdState = "pending" | "running" | "done" | "error";
+interface RunCmd { cmd: string; state: CmdState; output?: string; exitCode?: number }
+
+function CommandConfirmBadge({
+  rc, chatId, onStateChange
+}: { rc: RunCmd; chatId: number; onStateChange: (state: CmdState, output?: string, code?: number) => void }) {
+  const exec = useExecuteCommand();
+  const CHAT_ROOT = `/home/runner/workspace/chat-workspaces/chat-${chatId}`;
+
+  const run = () => {
+    onStateChange("running");
+    exec.mutate({ data: { command: rc.cmd, cwd: CHAT_ROOT } }, {
+      onSuccess: res => {
+        const out = [res.stdout, res.stderr].filter(Boolean).join("\n");
+        onStateChange(res.exitCode === 0 ? "done" : "error", out, res.exitCode);
+      },
+      onError: err => {
+        onStateChange("error", err instanceof Error ? err.message : "Ошибка", 1);
+      }
+    });
+  };
+
   return (
-    <div className={`inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-xl font-mono my-1 border ${
-      type === "file"
-        ? "bg-accent/10 border-accent/20 text-accent"
-        : "bg-primary/10 border-primary/20 text-primary"
-    }`}>
-      {type === "file" ? <FileCode size={10} /> : <Terminal size={10} />}
-      {label}
+    <div className="my-2 rounded-xl border border-white/8 overflow-hidden font-mono text-[12px]">
+      <div className="flex items-center gap-2 px-3 py-2 bg-black/30">
+        <Terminal size={11} className="text-primary/70 shrink-0" />
+        <span className="flex-1 text-foreground/70 truncate">{rc.cmd}</span>
+        {rc.state === "pending" && (
+          <button onClick={run}
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary/80 hover:bg-primary text-primary-foreground text-[11px] font-medium transition-all shrink-0">
+            <Play size={10} /> Выполнить
+          </button>
+        )}
+        {rc.state === "running" && (
+          <span className="flex items-center gap-1 text-primary/60 text-[11px] shrink-0">
+            <Loader2 size={10} className="animate-spin" /> Запускаю...
+          </span>
+        )}
+        {rc.state === "done" && <CheckCircle2 size={14} className="text-green-400 shrink-0" />}
+        {rc.state === "error" && <span className="text-red-400 text-[11px] shrink-0">✕ Ошибка</span>}
+      </div>
+      {rc.output && (
+        <div className={`px-3 py-2 bg-black/40 text-[11px] whitespace-pre-wrap leading-relaxed max-h-40 overflow-y-auto ${
+          rc.state === "error" ? "text-red-400/80" : "text-foreground/55"
+        }`}>
+          {rc.output}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ─────────────── File action badge ─────────────── */
+function FileActionBadge({ label }: { label: string }) {
+  return (
+    <div className="inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-xl font-mono my-1 border bg-accent/10 border-accent/20 text-accent">
+      <FileCode size={10} /> {label}
     </div>
   );
 }
 
 /* ─────────────── Message renderer ─────────────── */
-function MessageContent({ content }: { content: string }) {
-  const parts: { type: "text" | "code" | "file" | "cmd"; content: string; lang?: string; label?: string }[] = [];
+interface ContentPart {
+  type: "text" | "code" | "file" | "cmd";
+  content: string;
+  lang?: string;
+  label?: string;
+}
+
+function parseContent(content: string): ContentPart[] {
+  const actions: ContentPart[] = [];
   let remaining = content;
 
-  // Strip and label create_file / run_command tags
   remaining = remaining.replace(/<create_file\s+path="([^"]+)">([\s\S]*?)<\/create_file>/g, (_, p, body) => {
-    parts.push({ type: "file", content: body, label: p });
-    return `\n__FILE_ACTION_${parts.length - 1}__\n`;
+    actions.push({ type: "file", content: body, label: p });
+    return `\n__ACT_${actions.length - 1}__\n`;
   });
   remaining = remaining.replace(/<run_command>([\s\S]*?)<\/run_command>/g, (_, cmd) => {
-    parts.push({ type: "cmd", content: cmd.trim(), label: cmd.trim() });
-    return `\n__CMD_ACTION_${parts.length - 1}__\n`;
+    actions.push({ type: "cmd", content: cmd.trim(), label: cmd.trim() });
+    return `\n__ACT_${actions.length - 1}__\n`;
   });
 
-  // Parse code blocks from remaining text
-  const result: { type: "text" | "code" | "file" | "cmd"; content: string; lang?: string; label?: string }[] = [];
+  const result: ContentPart[] = [];
   const re = /```(\w*)\n?([\s\S]*?)```/g;
   let last = 0; let m;
   while ((m = re.exec(remaining)) !== null) {
-    if (m.index > last) {
-      const seg = remaining.slice(last, m.index);
-      result.push(...splitActionPlaceholders(seg, parts));
-    }
+    if (m.index > last) result.push(...splitPlaceholders(remaining.slice(last, m.index), actions));
     result.push({ type: "code", content: m[2].trimEnd(), lang: m[1] || undefined });
     last = m.index + m[0].length;
   }
-  if (last < remaining.length) result.push(...splitActionPlaceholders(remaining.slice(last), parts));
-  if (!result.length) result.push({ type: "text", content });
-
-  return (
-    <>
-      {result.map((p, i) => {
-        if (p.type === "code") return <CodeBlock key={i} code={p.content} lang={p.lang} />;
-        if (p.type === "file") return <ActionBadge key={i} type="file" label={p.label || p.content} />;
-        if (p.type === "cmd")  return <ActionBadge key={i} type="cmd"  label={p.label || p.content} />;
-        return <p key={i} className="whitespace-pre-wrap text-sm leading-relaxed">{p.content}</p>;
-      })}
-    </>
-  );
+  if (last < remaining.length) result.push(...splitPlaceholders(remaining.slice(last), actions));
+  return result.length ? result : [{ type: "text", content }];
 }
 
-function splitActionPlaceholders(
-  text: string,
-  parts: { type: "text" | "code" | "file" | "cmd"; content: string; lang?: string; label?: string }[]
-) {
-  const re = /__(?:FILE|CMD)_ACTION_(\d+)__/g;
-  const segs: typeof parts = [];
+function splitPlaceholders(text: string, actions: ContentPart[]): ContentPart[] {
+  const re = /__ACT_(\d+)__/g;
+  const segs: ContentPart[] = [];
   let last = 0; let m;
   while ((m = re.exec(text)) !== null) {
     if (m.index > last) segs.push({ type: "text", content: text.slice(last, m.index) });
-    segs.push(parts[parseInt(m[1])]);
+    segs.push(actions[parseInt(m[1])]);
     last = m.index + m[0].length;
   }
   if (last < text.length) segs.push({ type: "text", content: text.slice(last) });
   return segs;
 }
 
+function MessageContent({
+  content, chatId, pendingCmds, onCmdStateChange
+}: {
+  content: string;
+  chatId?: number;
+  pendingCmds?: Map<string, RunCmd>;
+  onCmdStateChange?: (cmd: string, state: CmdState, out?: string, code?: number) => void;
+}) {
+  const parts = parseContent(content);
+  return (
+    <>
+      {parts.map((p, i) => {
+        if (p.type === "code") return <CodeBlock key={i} code={p.content} lang={p.lang} />;
+        if (p.type === "file") return <FileActionBadge key={i} label={p.label || p.content} />;
+        if (p.type === "cmd" && chatId && pendingCmds && onCmdStateChange) {
+          const rc = pendingCmds.get(p.content) || { cmd: p.content, state: "pending" as CmdState };
+          return (
+            <CommandConfirmBadge key={i} rc={rc} chatId={chatId}
+              onStateChange={(state, out, code) => onCmdStateChange(p.content, state, out, code)} />
+          );
+        }
+        if (p.type === "cmd") {
+          return (
+            <div key={i} className="inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-xl font-mono my-1 border bg-primary/10 border-primary/20 text-primary">
+              <Terminal size={10} /> {p.label}
+            </div>
+          );
+        }
+        return <p key={i} className="whitespace-pre-wrap text-sm leading-relaxed">{p.content}</p>;
+      })}
+    </>
+  );
+}
+
 /* ─────────────── Main ChatArea ─────────────── */
 export function ChatArea({ chatId }: { chatId: number | null }) {
+  const queryClient = useQueryClient();
   const { data: messages } = useListMessages(chatId || 0, {
     query: { enabled: !!chatId, queryKey: getListMessagesQueryKey(chatId || 0) }
   });
-  const { data: chat } = useGetChat(chatId || 0, { query: { enabled: !!chatId, queryKey: getGetChatQueryKey(chatId || 0) } });
+  const { data: chat } = useGetChat(chatId || 0, {
+    query: { enabled: !!chatId, queryKey: getGetChatQueryKey(chatId || 0) }
+  });
   const { streamMessage, isStreaming, streamContent, streamStatus, lastFullContent } = useStreamChat(chatId);
   const writeFile = useWriteFile();
 
   const [input, setInput] = useState("");
   const [showCompletion, setShowCompletion] = useState(false);
+  // per-message command states: messageId → Map<cmd, RunCmd>
+  const [cmdStates, setCmdStates] = useState<Map<number, Map<string, RunCmd>>>(new Map());
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const prevStreamingRef = useRef(false);
@@ -160,26 +233,36 @@ export function ChatArea({ chatId }: { chatId: number | null }) {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, streamContent]);
 
-  // Detect stream completion → show burst + auto-execute actions
+  // Detect stream completion → burst + auto-create files
   useEffect(() => {
     if (prevStreamingRef.current && !isStreaming && lastFullContent) {
       setShowCompletion(true);
       setTimeout(() => setShowCompletion(false), 2400);
       autoExecute(lastFullContent);
+      queryClient.invalidateQueries({ queryKey: getGetChatQueryKey(chatId || 0) });
+      queryClient.invalidateQueries({ queryKey: getListChatsQueryKey() });
     }
     prevStreamingRef.current = isStreaming;
   }, [isStreaming, lastFullContent]);
 
   const autoExecute = useCallback((content: string) => {
-    // Auto-create files
     const fileRe = /<create_file\s+path="([^"]+)">([\s\S]*?)<\/create_file>/g;
     let m;
     while ((m = fileRe.exec(content)) !== null) {
       const [, filePath, fileContent] = m;
       writeFile.mutate({ data: { path: filePath, content: fileContent } });
     }
-    // Run commands are shown as badges but NOT auto-executed for safety
   }, [writeFile]);
+
+  const handleCmdState = useCallback((msgId: number, cmd: string, state: CmdState, out?: string, code?: number) => {
+    setCmdStates(prev => {
+      const next = new Map(prev);
+      const msgMap = new Map(next.get(msgId) || []);
+      msgMap.set(cmd, { cmd, state, output: out, exitCode: code });
+      next.set(msgId, msgMap);
+      return next;
+    });
+  }, []);
 
   const handleSend = () => {
     if (!input.trim() || isStreaming) return;
@@ -192,7 +275,7 @@ export function ChatArea({ chatId }: { chatId: number | null }) {
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter") handleSend();
   };
 
-  /* ── Empty state ── */
+  /* ── Empty state (no chat selected) ── */
   if (!chatId) {
     return (
       <div className="synapse-bg flex-1 flex flex-col items-center justify-center text-muted-foreground p-8">
@@ -210,7 +293,6 @@ export function ChatArea({ chatId }: { chatId: number | null }) {
   return (
     <div className="synapse-bg flex-1 flex flex-col h-full overflow-hidden relative">
 
-      {/* Completion burst overlay */}
       {showCompletion && <CompletionBurst />}
 
       {/* Messages */}
@@ -222,24 +304,32 @@ export function ChatArea({ chatId }: { chatId: number | null }) {
           </div>
         )}
 
-        {messages?.map(msg => (
-          <div key={msg.id} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
-            <div className={`max-w-[82%] rounded-2xl px-4 py-3 ${
-              msg.role === "user"
-                ? "bg-primary/12 border border-primary/15 text-foreground"
-                : "bg-black/18 border border-white/6 backdrop-blur-sm border-l-2 border-l-accent/50"
-            }`}>
-              <MessageContent content={msg.content} />
-              {msg.role === "assistant" && msg.tokensUsed > 0 && (
-                <div className="mt-2 flex justify-end">
-                  <span className="text-[10px] text-muted-foreground/35 bg-black/15 px-2 py-0.5 rounded-full">
-                    {msg.tokensUsed.toLocaleString("ru")} тк
-                  </span>
-                </div>
-              )}
+        {messages?.map(msg => {
+          const msgCmds = cmdStates.get(msg.id);
+          return (
+            <div key={msg.id} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+              <div className={`max-w-[82%] rounded-2xl px-4 py-3 ${
+                msg.role === "user"
+                  ? "bg-primary/12 border border-primary/15 text-foreground"
+                  : "bg-black/18 border border-white/6 backdrop-blur-sm border-l-2 border-l-accent/50"
+              }`}>
+                <MessageContent
+                  content={msg.content}
+                  chatId={msg.role === "assistant" ? chatId : undefined}
+                  pendingCmds={msgCmds}
+                  onCmdStateChange={(cmd, state, out, code) => handleCmdState(msg.id, cmd, state, out, code)}
+                />
+                {msg.role === "assistant" && msg.tokensUsed > 0 && (
+                  <div className="mt-2 flex justify-end">
+                    <span className="text-[10px] text-muted-foreground/35 bg-black/15 px-2 py-0.5 rounded-full">
+                      {msg.tokensUsed.toLocaleString("ru")} тк
+                    </span>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
 
         {/* Streaming message */}
         {isStreaming && (
@@ -261,11 +351,9 @@ export function ChatArea({ chatId }: { chatId: number | null }) {
               <div className="mt-2 flex items-center gap-1.5 text-[11px] text-accent/60">
                 <Loader2 size={10} className="animate-spin" />
                 <span>{streamStatus || "Думаю..."}</span>
-                {isStreaming && (
-                  <div className="ml-auto">
-                    <OctopusIcon swimming size={18} />
-                  </div>
-                )}
+                <div className="ml-auto">
+                  <OctopusIcon swimming size={18} />
+                </div>
               </div>
             </div>
           </div>
@@ -308,7 +396,7 @@ export function ChatArea({ chatId }: { chatId: number | null }) {
           </button>
         </div>
 
-        {/* Bottom stats instead of ⌘Enter */}
+        {/* Bottom stats */}
         <div className="mt-1.5 flex items-center justify-center gap-4 text-[10px] text-muted-foreground/30">
           <span className="flex items-center gap-1">
             <Zap size={9} />

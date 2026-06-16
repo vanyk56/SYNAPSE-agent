@@ -10,7 +10,8 @@ export function Home() {
     <div className="flex h-screen w-full bg-background overflow-hidden">
       <Sidebar activeChatId={activeChatId} onSelectChat={setActiveChatId} />
       <ChatArea chatId={activeChatId} />
-      <RightPanel chatId={activeChatId} />
+      {/* Right panel only visible when a chat is active */}
+      {activeChatId !== null && <RightPanel chatId={activeChatId} />}
     </div>
   );
 }

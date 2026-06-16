@@ -1,5 +1,5 @@
 import { Plus, Trash, Settings, Sun, Moon } from "lucide-react";
-import { useListChats, useCreateChat, useDeleteChat, getListChatsQueryKey } from "@workspace/api-client-react";
+import { useListChats, useCreateChat, useDeleteChat, getListChatsQueryKey, getGetChatQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { ru } from "date-fns/locale";
@@ -34,12 +34,20 @@ export function Sidebar({ activeChatId, onSelectChat }: { activeChatId: number |
     });
   };
 
+  // When model is saved in settings, refresh the active chat query so bottom stats update
+  const handleModelSaved = () => {
+    if (activeChatId) {
+      queryClient.invalidateQueries({ queryKey: getGetChatQueryKey(activeChatId) });
+      queryClient.invalidateQueries({ queryKey: getListChatsQueryKey() });
+    }
+  };
+
   return (
     <>
-      <div className="synapse-sidebar-bg flex flex-col h-full border-r border-sidebar-border w-60 select-none text-sidebar-foreground">
+      <div className="synapse-sidebar-bg flex flex-col h-full w-60 select-none text-sidebar-foreground" style={{ borderRight: "1px solid rgba(255,255,255,0.06)" }}>
 
-        {/* Logo */}
-        <div className="px-4 py-4 border-b border-sidebar-border/50">
+        {/* Logo — no border line */}
+        <div className="px-4 py-4">
           <div className="flex items-center gap-2.5">
             <img src="/synapse-icon.webp" alt="Synapse" className="w-7 h-7 rounded-xl shrink-0" />
             <span className="synapse-logo-text text-base font-bold tracking-widest uppercase">
@@ -49,7 +57,7 @@ export function Sidebar({ activeChatId, onSelectChat }: { activeChatId: number |
         </div>
 
         {/* New Chat */}
-        <div className="p-3">
+        <div className="px-3 pb-2">
           <button
             onClick={handleNewChat}
             disabled={createChat.isPending}
@@ -74,19 +82,20 @@ export function Sidebar({ activeChatId, onSelectChat }: { activeChatId: number |
               onClick={() => onSelectChat(chat.id)}
               className={`group relative px-3 py-2.5 rounded-xl cursor-pointer transition-all ${
                 activeChatId === chat.id
-                  ? "bg-white/10 border-l-2 border-primary shadow-sm text-foreground"
+                  ? "bg-white/10 text-foreground"
                   : "hover:bg-white/5 text-muted-foreground hover:text-sidebar-foreground"
               }`}
+              style={activeChatId === chat.id ? { borderLeft: "2px solid hsl(25 95% 53%)" } : {}}
               data-testid={`chat-item-${chat.id}`}
             >
               <div className="font-medium truncate pr-6 text-sm">{chat.title || "Без названия"}</div>
-              <div className="flex justify-between mt-0.5 text-[11px] opacity-50">
+              <div className="flex justify-between mt-0.5 text-[11px] opacity-45">
                 <span>{format(new Date(chat.createdAt), "d MMM, HH:mm", { locale: ru })}</span>
                 <span>{chat.totalTokens.toLocaleString("ru")} тк</span>
               </div>
               <button
                 onClick={(e) => handleDelete(e, chat.id)}
-                className="absolute right-2 top-2.5 opacity-0 group-hover:opacity-60 hover:!opacity-100 hover:text-destructive transition-all"
+                className="absolute right-2 top-2.5 opacity-0 group-hover:opacity-50 hover:!opacity-100 hover:text-destructive transition-all"
                 data-testid={`button-delete-chat-${chat.id}`}
               >
                 <Trash size={13} />
@@ -95,11 +104,11 @@ export function Sidebar({ activeChatId, onSelectChat }: { activeChatId: number |
           ))}
         </div>
 
-        {/* Bottom bar */}
-        <div className="border-t border-sidebar-border/50 p-2 flex items-center gap-1">
+        {/* Bottom bar — no top border, very subtle separator */}
+        <div className="p-2 flex items-center gap-1" style={{ borderTop: "1px solid rgba(255,255,255,0.05)" }}>
           <button
             onClick={() => setSettingsOpen(true)}
-            className="flex-1 flex items-center gap-2 px-3 py-2 rounded-xl text-muted-foreground hover:text-sidebar-foreground hover:bg-white/5 transition-all"
+            className="flex-1 flex items-center gap-2 px-3 py-2 rounded-xl text-muted-foreground/60 hover:text-sidebar-foreground hover:bg-white/5 transition-all"
             data-testid="button-open-settings"
           >
             <Settings size={14} />
@@ -107,7 +116,7 @@ export function Sidebar({ activeChatId, onSelectChat }: { activeChatId: number |
           </button>
           <button
             onClick={toggle}
-            className="p-2 rounded-xl text-muted-foreground hover:text-sidebar-foreground hover:bg-white/5 transition-all"
+            className="p-2 rounded-xl text-muted-foreground/60 hover:text-sidebar-foreground hover:bg-white/5 transition-all"
             title={theme === "dark" ? "Светлая тема" : "Тёмная тема"}
             data-testid="button-toggle-theme"
           >
@@ -116,7 +125,12 @@ export function Sidebar({ activeChatId, onSelectChat }: { activeChatId: number |
         </div>
       </div>
 
-      <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <SettingsDialog
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        activeChatId={activeChatId}
+        onModelSaved={handleModelSaved}
+      />
     </>
   );
 }

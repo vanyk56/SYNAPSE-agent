@@ -48,6 +48,8 @@ export function useStreamChat(chatId: number | null) {
               setStreamContent(contentRef.current);
             } else if (event.type === 'status' && event.status) {
               setStreamStatus(event.status);
+            } else if (event.type === 'model') {
+              // model sync event — ignored on client, chat query invalidation handles display
             } else if (event.type === 'done') {
               setLastFullContent(contentRef.current);
               setIsStreaming(false);

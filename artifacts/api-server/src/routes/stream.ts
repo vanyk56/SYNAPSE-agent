@@ -89,7 +89,13 @@ router.post("/chats/:id/stream", async (req, res) => {
     send({ type: "status", status: "Думаю..." });
 
     const modelRow = await db.select().from(settingsTable).where(eq(settingsTable.key, "default_model"));
-    const defaultModel = modelRow[0]?.value || "anthropic/claude-3.5-sonnet";
+    const activeModel = modelRow[0]?.value || "anthropic/claude-3.5-sonnet";
+
+    // Always sync chat model to current default so display stays accurate
+    if (chat.model !== activeModel) {
+      await db.update(chatsTable).set({ model: activeModel }).where(eq(chatsTable.id, chatId));
+    }
+    send({ type: "model", model: activeModel });
 
     const messages = [
       { role: "system", content: AGENT_SYSTEM_PROMPT },
@@ -105,7 +111,7 @@ router.post("/chats/:id/stream", async (req, res) => {
         "X-Title": "SYNAPSE AGENT",
       },
       body: JSON.stringify({
-        model: chat.model || defaultModel,
+        model: activeModel,
         messages,
         stream: true,
         max_tokens: 8192,
