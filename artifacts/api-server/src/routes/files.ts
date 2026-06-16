@@ -7,7 +7,7 @@ const router = Router();
 const WORKSPACE_ROOT = process.env.WORKSPACE_ROOT || "/home/runner/workspace";
 
 function safePath(p: string): string {
-  const resolved = path.resolve(WORKSPACE_ROOT, p.replace(/^\//, ""));
+  const resolved = path.isAbsolute(p) ? path.resolve(p) : path.resolve(WORKSPACE_ROOT, p);
   if (!resolved.startsWith(path.resolve(WORKSPACE_ROOT))) {
     throw new Error("Path traversal not allowed");
   }

@@ -75,9 +75,10 @@
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 8px);
 }
 
+/* ── DARK THEME (default) ── */
 :root, .dark {
   --background: 222 47% 8%;
   --foreground: 210 20% 90%;
@@ -86,8 +87,8 @@
   --card-foreground: 210 20% 90%;
   --card-border: 220 30% 18%;
   --sidebar: 222 45% 6%;
-  --sidebar-foreground: 210 20% 90%;
-  --sidebar-border: 220 30% 18%;
+  --sidebar-foreground: 210 18% 85%;
+  --sidebar-border: 220 30% 15%;
   --sidebar-primary: 25 95% 53%;
   --sidebar-primary-foreground: 222 47% 8%;
   --sidebar-accent: 213 94% 60%;
@@ -98,30 +99,148 @@
   --popover-border: 220 30% 18%;
   --primary: 25 95% 53%;
   --primary-foreground: 222 47% 8%;
-  --secondary: 220 40% 11%;
-  --secondary-foreground: 210 20% 90%;
-  --muted: 220 15% 40%;
-  --muted-foreground: 210 20% 90%;
+  --secondary: 220 35% 14%;
+  --secondary-foreground: 210 20% 80%;
+  --muted: 220 30% 16%;
+  --muted-foreground: 210 15% 55%;
   --accent: 213 94% 60%;
   --accent-foreground: 222 47% 8%;
   --destructive: 0 72% 51%;
   --destructive-foreground: 210 20% 90%;
-  --input: 220 30% 18%;
+  --input: 220 35% 13%;
   --ring: 25 95% 53%;
-
   --app-font-sans: 'Inter', sans-serif;
   --app-font-serif: Georgia, serif;
   --app-font-mono: 'JetBrains Mono', monospace;
-  
-  --radius: 0.5rem;
+  --radius: 0.75rem;
+}
+
+/* ── LIGHT THEME ── */
+.light {
+  --background: 210 30% 96%;
+  --foreground: 222 47% 12%;
+  --border: 220 20% 82%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 47% 12%;
+  --card-border: 220 20% 85%;
+  --sidebar: 220 25% 93%;
+  --sidebar-foreground: 222 40% 18%;
+  --sidebar-border: 220 20% 80%;
+  --sidebar-primary: 25 95% 50%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 213 90% 52%;
+  --sidebar-accent-foreground: 0 0% 100%;
+  --sidebar-ring: 25 95% 50%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 47% 12%;
+  --popover-border: 220 20% 82%;
+  --primary: 25 95% 50%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 220 20% 90%;
+  --secondary-foreground: 222 40% 20%;
+  --muted: 220 20% 88%;
+  --muted-foreground: 222 20% 45%;
+  --accent: 213 90% 52%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 100%;
+  --input: 220 20% 94%;
+  --ring: 25 95% 50%;
 }
 
 @layer base {
-  * {
-    @apply border-border;
-  }
-
-  body {
-    @apply font-sans antialiased bg-background text-foreground;
-  }
+  * { @apply border-border; }
+  body { @apply font-sans antialiased bg-background text-foreground; }
 }
+
+/* ── GLOBAL SYNAPSE SHIMMER ── */
+@keyframes synapse-shimmer {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes text-shimmer {
+  0%   { background-position: 0% center; }
+  100% { background-position: 200% center; }
+}
+
+@keyframes pulse-bounce {
+  0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+  40%            { transform: scale(1);   opacity: 1; }
+}
+
+/* Shimmering background used on app chrome */
+.synapse-bg {
+  background: linear-gradient(
+    135deg,
+    hsl(222 47% 8%) 0%,
+    hsl(213 60% 11%) 25%,
+    hsl(25 40% 10%) 50%,
+    hsl(213 60% 11%) 75%,
+    hsl(222 47% 8%) 100%
+  );
+  background-size: 400% 400%;
+  animation: synapse-shimmer 8s ease infinite;
+}
+
+.light .synapse-bg {
+  background: linear-gradient(
+    135deg,
+    hsl(210 30% 96%) 0%,
+    hsl(213 40% 93%) 25%,
+    hsl(25 30% 95%) 50%,
+    hsl(213 40% 93%) 75%,
+    hsl(210 30% 96%) 100%
+  );
+  background-size: 400% 400%;
+  animation: synapse-shimmer 8s ease infinite;
+}
+
+.synapse-sidebar-bg {
+  background: linear-gradient(
+    160deg,
+    hsl(222 50% 6%) 0%,
+    hsl(213 55% 8%) 40%,
+    hsl(25 35% 8%) 70%,
+    hsl(222 50% 6%) 100%
+  );
+  background-size: 300% 300%;
+  animation: synapse-shimmer 10s ease infinite;
+}
+
+.light .synapse-sidebar-bg {
+  background: linear-gradient(
+    160deg,
+    hsl(220 28% 91%) 0%,
+    hsl(213 35% 89%) 40%,
+    hsl(25 25% 92%) 70%,
+    hsl(220 28% 91%) 100%
+  );
+  background-size: 300% 300%;
+  animation: synapse-shimmer 10s ease infinite;
+}
+
+.synapse-logo-text {
+  background: linear-gradient(90deg,
+    hsl(25 95% 58%) 0%,
+    hsl(213 94% 68%) 35%,
+    hsl(25 95% 58%) 70%,
+    hsl(213 94% 68%) 100%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: text-shimmer 3s linear infinite;
+}
+
+.pulse-dot {
+  display: inline-block;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: hsl(25 95% 53%);
+  animation: pulse-bounce 1.2s ease-in-out infinite;
+}
+.pulse-dot.d1 { animation-delay: 0.15s; background: hsl(213 94% 60%); }
+.pulse-dot.d2 { animation-delay: 0.30s; }
