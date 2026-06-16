@@ -1,13 +1,13 @@
 import { Router } from "express";
-import { db, chatsTable, messagesTable } from "@workspace/db";
+import { db, chatsTable, messagesTable, settingsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 
 const router = Router();
 
-const AGENT_SYSTEM_PROMPT = `You are ORBIT AI — an expert AI coding agent. You can:
-- Write and create files by using the special tool syntax below
-- Execute terminal commands  
-- Build websites, Telegram bots, APIs, and any other software
+const AGENT_SYSTEM_PROMPT = `You are SYNAPSE AGENT — an expert AI coding agent. You can:
+- Write and create files using the special syntax below
+- Execute terminal commands
+- Build websites, Telegram bots, APIs, and any software
 
 When you want to create or modify a file, use this exact format:
 <create_file path="path/to/file.ext">
@@ -23,6 +23,16 @@ Always explain what you're doing step by step. Be concise but thorough. Use mark
 
 function estimateTokens(text: string): number {
   return Math.ceil(text.length / 4);
+}
+
+async function getApiKey(): Promise<string | null> {
+  if (process.env.OPENROUTER_API_KEY) return process.env.OPENROUTER_API_KEY;
+  try {
+    const rows = await db.select().from(settingsTable).where(eq(settingsTable.key, "openrouter_key"));
+    return rows[0]?.value || null;
+  } catch {
+    return null;
+  }
 }
 
 router.post("/chats/:id/stream", async (req, res) => {
@@ -42,7 +52,7 @@ router.post("/chats/:id/stream", async (req, res) => {
   try {
     const [chat] = await db.select().from(chatsTable).where(eq(chatsTable.id, chatId));
     if (!chat) {
-      send({ type: "error", content: "Chat not found" });
+      send({ type: "error", content: "Чат не найден" });
       res.end();
       return;
     }
@@ -60,9 +70,9 @@ router.post("/chats/:id/stream", async (req, res) => {
       .where(eq(messagesTable.chatId, chatId))
       .orderBy(messagesTable.createdAt);
 
-    const apiKey = process.env.OPENROUTER_API_KEY;
+    const apiKey = await getApiKey();
     if (!apiKey) {
-      const errContent = "OPENROUTER_API_KEY is not set. Please add your OpenRouter API key in environment secrets.";
+      const errContent = "Токен OpenRouter API не настроен. Пожалуйста, добавь ключ в Настройках (кнопка внизу боковой панели).";
       const [assistantMsg] = await db.insert(messagesTable).values({
         chatId,
         role: "assistant",
@@ -76,7 +86,10 @@ router.post("/chats/:id/stream", async (req, res) => {
       return;
     }
 
-    send({ type: "status", status: "Thinking..." });
+    send({ type: "status", status: "Думаю..." });
+
+    const modelRow = await db.select().from(settingsTable).where(eq(settingsTable.key, "default_model"));
+    const defaultModel = modelRow[0]?.value || "anthropic/claude-3.5-sonnet";
 
     const messages = [
       { role: "system", content: AGENT_SYSTEM_PROMPT },
@@ -88,11 +101,11 @@ router.post("/chats/:id/stream", async (req, res) => {
       headers: {
         "Authorization": `Bearer ${apiKey}`,
         "Content-Type": "application/json",
-        "HTTP-Referer": "https://orbit-ai.replit.app",
-        "X-Title": "ORBIT AI Agent",
+        "HTTP-Referer": "https://synapse-agent.replit.app",
+        "X-Title": "SYNAPSE AGENT",
       },
       body: JSON.stringify({
-        model: chat.model,
+        model: chat.model || defaultModel,
         messages,
         stream: true,
         max_tokens: 8192,
@@ -101,7 +114,7 @@ router.post("/chats/:id/stream", async (req, res) => {
 
     if (!response.ok || !response.body) {
       const errText = await response.text();
-      send({ type: "error", content: `OpenRouter error: ${response.status} ${errText}` });
+      send({ type: "error", content: `Ошибка OpenRouter: ${response.status} ${errText}` });
       res.end();
       return;
     }
@@ -112,7 +125,7 @@ router.post("/chats/:id/stream", async (req, res) => {
     const decoder = new TextDecoder();
     let buffer = "";
 
-    send({ type: "status", status: "Writing response..." });
+    send({ type: "status", status: "Пишу ответ..." });
 
     while (true) {
       const { done, value } = await reader.read();
@@ -130,7 +143,7 @@ router.post("/chats/:id/stream", async (req, res) => {
         try {
           const parsed = JSON.parse(data) as {
             choices?: { delta?: { content?: string }; finish_reason?: string }[];
-            usage?: { total_tokens?: number; completion_tokens?: number };
+            usage?: { total_tokens?: number };
           };
 
           const delta = parsed.choices?.[0]?.delta?.content;
@@ -139,9 +152,9 @@ router.post("/chats/:id/stream", async (req, res) => {
             tokenCount += estimateTokens(delta);
 
             if (fullContent.includes("<create_file") && !fullContent.includes("</create_file>")) {
-              send({ type: "status", status: "Writing code..." });
+              send({ type: "status", status: "Пишу код..." });
             } else if (fullContent.includes("<run_command>")) {
-              send({ type: "status", status: "Preparing command..." });
+              send({ type: "status", status: "Подготавливаю команду..." });
             }
 
             send({ type: "chunk", content: delta });
@@ -169,7 +182,7 @@ router.post("/chats/:id/stream", async (req, res) => {
     res.end();
   } catch (err: unknown) {
     req.log.error(err);
-    send({ type: "error", content: err instanceof Error ? err.message : "Streaming failed" });
+    send({ type: "error", content: err instanceof Error ? err.message : "Ошибка стриминга" });
     res.end();
   }
 });
