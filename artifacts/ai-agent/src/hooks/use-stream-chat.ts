@@ -2,7 +2,7 @@ import { useState, useCallback, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { getListMessagesQueryKey, getListChatsQueryKey } from '@workspace/api-client-react';
 
-export function useStreamChat(chatId: number | null) {
+export function useStreamChat(chatId: number | null, onFilesCreated?: () => void) {
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamContent, setStreamContent] = useState('');
   const [streamStatus, setStreamStatus] = useState<string | null>(null);
@@ -40,7 +40,6 @@ export function useStreamChat(chatId: number | null) {
         buffer = lines.pop() || '';
 
         for (const line of lines) {
-          // SSE format: each event line starts with "data: "
           if (!line.startsWith('data: ')) continue;
           const raw = line.slice(6).trim();
           if (!raw || raw === '[DONE]') continue;
@@ -55,6 +54,9 @@ export function useStreamChat(chatId: number | null) {
               setStreamStatus(event.status);
             } else if (event.type === 'model') {
               // model sync — handled via query invalidation
+            } else if (event.type === 'files_created') {
+              // Server created files — trigger file panel refresh
+              onFilesCreated?.();
             } else if (event.type === 'done') {
               setLastFullContent(contentRef.current);
               setIsStreaming(false);
@@ -79,7 +81,7 @@ export function useStreamChat(chatId: number | null) {
       setStreamStatus(null);
       setStreamContent('');
     }
-  }, [chatId, queryClient]);
+  }, [chatId, queryClient, onFilesCreated]);
 
   return { isStreaming, streamContent, streamStatus, streamMessage, lastFullContent };
 }

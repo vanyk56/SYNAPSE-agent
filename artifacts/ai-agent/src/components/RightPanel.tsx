@@ -1,95 +1,112 @@
-import { useState, useEffect, useRef } from "react";
-import { FolderOpen, FileText, Terminal as TerminalIcon, ChevronRight, ChevronDown, X, FolderPlus } from "lucide-react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import {
+  FolderOpen, FileText, Terminal as TerminalIcon,
+  ChevronRight, X, FolderPlus, Download, Github,
+  Copy, Check, ArrowLeft, RefreshCw, GitBranch,
+  Send as SendIcon, AlertCircle, CheckCircle2, Loader2
+} from "lucide-react";
 import { useExecuteCommand, useListFiles, useReadFile, useWriteFile, type FileEntry } from "@workspace/api-client-react";
+import JSZip from "jszip";
 
 const CHAT_WORKSPACE = (chatId: number | null) =>
   chatId ? `/home/runner/workspace/chat-workspaces/chat-${chatId}` : "/home/runner/workspace/chat-workspaces";
 
-export function RightPanel({ chatId }: { chatId: number | null }) {
-  const [tab, setTab] = useState<"files" | "terminal">("terminal");
+interface Props {
+  chatId: number | null;
+  fileRefreshKey?: number;
+}
+
+export function RightPanel({ chatId, fileRefreshKey }: Props) {
+  const [tab, setTab] = useState<"files" | "terminal" | "git">("files");
   const [isOpen, setIsOpen] = useState(true);
 
   if (!isOpen) {
     return (
-      <div className="w-12 h-full flex flex-col items-center py-4 gap-3">
+      <div className="w-10 h-full flex flex-col items-center py-4 gap-3" style={{ borderLeft: "1px solid rgba(255,255,255,0.05)" }}>
         <button onClick={() => { setIsOpen(true); setTab("files"); }}
           className="p-2 text-muted-foreground/40 hover:text-primary transition-colors rounded-xl hover:bg-white/5" title="Файлы">
-          <FolderOpen size={18} />
+          <FolderOpen size={16} />
         </button>
         <button onClick={() => { setIsOpen(true); setTab("terminal"); }}
           className="p-2 text-muted-foreground/40 hover:text-primary transition-colors rounded-xl hover:bg-white/5" title="Терминал">
-          <TerminalIcon size={18} />
+          <TerminalIcon size={16} />
+        </button>
+        <button onClick={() => { setIsOpen(true); setTab("git"); }}
+          className="p-2 text-muted-foreground/40 hover:text-primary transition-colors rounded-xl hover:bg-white/5" title="Git">
+          <GitBranch size={16} />
         </button>
       </div>
     );
   }
 
   return (
-    <div className="w-80 h-full flex flex-col" style={{ background: "rgba(0,0,0,0.18)", backdropFilter: "blur(8px)" }}>
-      {/* Tab bar — no visible borders */}
+    <div className="w-80 h-full flex flex-col shrink-0" style={{ background: "rgba(0,0,0,0.22)", backdropFilter: "blur(8px)", borderLeft: "1px solid rgba(255,255,255,0.05)" }}>
+      {/* Tab bar */}
       <div className="flex h-11 shrink-0 items-center px-2 gap-1 mt-1">
-        <button
-          onClick={() => setTab("files")}
-          className={`flex flex-1 h-8 items-center justify-center gap-1.5 text-xs font-medium rounded-xl transition-all ${
-            tab === "files" ? "bg-primary/15 text-primary" : "text-muted-foreground/50 hover:bg-white/5 hover:text-muted-foreground"
-          }`}
-          data-testid="tab-files"
-        >
-          <FolderOpen size={13} /> Файлы
-        </button>
-        <button
-          onClick={() => setTab("terminal")}
-          className={`flex flex-1 h-8 items-center justify-center gap-1.5 text-xs font-medium rounded-xl transition-all ${
-            tab === "terminal" ? "bg-primary/15 text-primary" : "text-muted-foreground/50 hover:bg-white/5 hover:text-muted-foreground"
-          }`}
-          data-testid="tab-terminal"
-        >
-          <TerminalIcon size={13} /> Терминал
-        </button>
-        <button
-          onClick={() => setIsOpen(false)}
-          className="p-1.5 text-muted-foreground/30 hover:text-muted-foreground hover:bg-white/5 rounded-xl transition-all ml-1"
-        >
+        {(["files", "terminal", "git"] as const).map(t => (
+          <button key={t} onClick={() => setTab(t)}
+            className={`flex flex-1 h-8 items-center justify-center gap-1.5 text-xs font-medium rounded-xl transition-all ${
+              tab === t ? "bg-primary/15 text-primary" : "text-muted-foreground/50 hover:bg-white/5 hover:text-muted-foreground"
+            }`}>
+            {t === "files" && <><FolderOpen size={12} /> Файлы</>}
+            {t === "terminal" && <><TerminalIcon size={12} /> Терм.</>}
+            {t === "git" && <><GitBranch size={12} /> Git</>}
+          </button>
+        ))}
+        <button onClick={() => setIsOpen(false)}
+          className="p-1.5 text-muted-foreground/30 hover:text-muted-foreground hover:bg-white/5 rounded-xl transition-all ml-1">
           <X size={13} />
         </button>
       </div>
 
       <div className="flex-1 overflow-hidden">
-        {tab === "terminal"
-          ? <TerminalView chatId={chatId} />
-          : <FileExplorer chatId={chatId} />
-        }
+        {tab === "files" && <FileExplorer chatId={chatId} refreshKey={fileRefreshKey} />}
+        {tab === "terminal" && <TerminalView chatId={chatId} />}
+        {tab === "git" && <GitPanel chatId={chatId} />}
       </div>
     </div>
   );
 }
 
+/* ─────────────── Lang detection ─────────────── */
+function getLang(name: string): string {
+  const ext = name.split(".").pop()?.toLowerCase() || "";
+  const map: Record<string, string> = {
+    ts: "typescript", tsx: "typescript", js: "javascript", jsx: "javascript",
+    py: "python", rs: "rust", go: "go", java: "java", cpp: "cpp", c: "c",
+    html: "html", css: "css", json: "json", md: "markdown",
+    sh: "bash", yaml: "yaml", yml: "yaml", toml: "toml", env: "env",
+  };
+  return map[ext] || ext || "text";
+}
+
 /* ─────────────── File Explorer ─────────────── */
-function FileExplorer({ chatId }: { chatId: number | null }) {
+function FileExplorer({ chatId, refreshKey }: { chatId: number | null; refreshKey?: number }) {
   const chatRoot = CHAT_WORKSPACE(chatId);
   const [currentPath, setCurrentPath] = useState(chatRoot);
   const [files, setFiles] = useState<FileEntry[]>([]);
-  const [selectedFile, setSelectedFile] = useState<FileEntry | null>(null);
-  const [fileContent, setFileContent] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<{ entry: FileEntry; content: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [zipping, setZipping] = useState(false);
   const listFiles = useListFiles();
   const readFile = useReadFile();
   const writeFile = useWriteFile();
 
-  // Reset when chat changes
+  // Reset path when chat changes
   useEffect(() => {
     setCurrentPath(chatRoot);
     setSelectedFile(null);
-    setFileContent(null);
   }, [chatRoot]);
 
-  useEffect(() => { loadFiles(currentPath); }, [currentPath]);
+  // Load files on path change or external refresh
+  useEffect(() => { loadFiles(currentPath); }, [currentPath, refreshKey]);
 
-  const loadFiles = (p: string) => {
+  const loadFiles = useCallback((p: string) => {
     listFiles.mutate({ data: { path: p } }, {
       onSuccess: d => setFiles(d),
       onError: () => setFiles([]),
     });
-  };
+  }, []);
 
   const ensureWorkspace = () => {
     writeFile.mutate({ data: { path: `${chatRoot}/.keep`, content: "" } }, {
@@ -102,9 +119,8 @@ function FileExplorer({ chatId }: { chatId: number | null }) {
       setCurrentPath(f.path);
       setSelectedFile(null);
     } else {
-      setSelectedFile(f);
       readFile.mutate({ data: { path: f.path } }, {
-        onSuccess: d => setFileContent(d.content),
+        onSuccess: d => setSelectedFile({ entry: f, content: d.content }),
       });
     }
   };
@@ -118,69 +134,157 @@ function FileExplorer({ chatId }: { chatId: number | null }) {
     }
   };
 
+  const copyCode = () => {
+    if (selectedFile) {
+      navigator.clipboard.writeText(selectedFile.content);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  // Download all workspace files as ZIP
+  const downloadZip = async () => {
+    setZipping(true);
+    try {
+      const zip = new JSZip();
+      const addDir = async (dirPath: string, zipFolder: JSZip) => {
+        const res = await fetch("/api/files/list", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ path: dirPath }),
+        });
+        const entries: FileEntry[] = await res.json();
+        await Promise.all(entries.map(async (e) => {
+          if (e.name === ".keep") return;
+          if (e.type === "directory") {
+            const sub = zipFolder.folder(e.name)!;
+            await addDir(e.path, sub);
+          } else {
+            const r = await fetch("/api/files/read", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ path: e.path }),
+            });
+            const d: { content: string } = await r.json();
+            zipFolder.file(e.name, d.content);
+          }
+        }));
+      };
+      await addDir(chatRoot, zip);
+      const blob = await zip.generateAsync({ type: "blob" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `chat-${chatId}-workspace.zip`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setZipping(false);
+    }
+  };
+
   const noWorkspace = !listFiles.isPending && files.length === 0 && !selectedFile;
 
+  /* ── File viewer ── */
+  if (selectedFile) {
+    const lang = getLang(selectedFile.entry.name);
+    return (
+      <div className="flex flex-col h-full font-mono text-[12px]">
+        {/* Viewer header */}
+        <div className="flex items-center gap-1.5 px-2 py-2 shrink-0" style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
+          <button onClick={() => setSelectedFile(null)}
+            className="p-1.5 hover:bg-white/8 rounded-lg transition-colors text-muted-foreground/50 hover:text-foreground">
+            <ArrowLeft size={12} />
+          </button>
+          <FileText size={11} className="text-accent/60 shrink-0" />
+          <span className="text-foreground/70 truncate text-[11px] flex-1">{selectedFile.entry.name}</span>
+          <span className="text-[10px] text-muted-foreground/30 bg-black/20 px-1.5 py-0.5 rounded-md shrink-0">{lang}</span>
+          <button onClick={copyCode}
+            className="p-1.5 hover:bg-white/8 rounded-lg transition-colors text-muted-foreground/40 hover:text-foreground shrink-0">
+            {copied ? <Check size={11} className="text-green-400" /> : <Copy size={11} />}
+          </button>
+        </div>
+
+        {/* Code content */}
+        <div className="flex-1 overflow-auto bg-black/30">
+          <pre className="p-3 text-[11px] text-foreground/75 leading-relaxed whitespace-pre-wrap break-words">
+            <code>{selectedFile.content}</code>
+          </pre>
+        </div>
+      </div>
+    );
+  }
+
+  /* ── File list ── */
   return (
     <div className="flex flex-col h-full font-mono text-[12px]">
-      {selectedFile ? (
-        <>
-          <div className="flex items-center gap-2 px-3 py-2 shrink-0">
-            <button onClick={() => setSelectedFile(null)} className="p-1 hover:bg-white/8 rounded-lg transition-colors">
-              <ChevronDown size={12} className="rotate-90 text-muted-foreground/60" />
+      {/* Toolbar */}
+      <div className="flex items-center gap-1 px-2 py-2 shrink-0" style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
+        <button onClick={goUp} disabled={currentPath === chatRoot}
+          className="p-1.5 hover:bg-white/8 rounded-lg disabled:opacity-20 transition-colors" title="Вверх">
+          <ChevronRight size={12} className="rotate-180 text-muted-foreground/50" />
+        </button>
+        <span className="text-muted-foreground/35 truncate flex-1 text-[11px]">
+          {currentPath.replace("/home/runner/workspace/chat-workspaces", "~")}
+        </span>
+        <button onClick={() => loadFiles(currentPath)}
+          className="p-1.5 hover:bg-white/8 rounded-lg transition-colors text-muted-foreground/40 hover:text-foreground" title="Обновить">
+          <RefreshCw size={11} className={listFiles.isPending ? "animate-spin" : ""} />
+        </button>
+        <button onClick={downloadZip} disabled={zipping || files.length === 0}
+          className="p-1.5 hover:bg-white/8 rounded-lg transition-colors text-muted-foreground/40 hover:text-accent disabled:opacity-20" title="Скачать ZIP">
+          {zipping ? <Loader2 size={11} className="animate-spin" /> : <Download size={11} />}
+        </button>
+      </div>
+
+      {/* File list */}
+      <div className="flex-1 overflow-y-auto px-2 py-1">
+        {listFiles.isPending && (
+          <div className="text-muted-foreground/25 text-center mt-8 text-[11px] flex items-center justify-center gap-2">
+            <Loader2 size={12} className="animate-spin" /> Загрузка...
+          </div>
+        )}
+        {noWorkspace && (
+          <div className="flex flex-col items-center gap-3 mt-12 text-center px-4">
+            <FolderOpen size={28} className="text-muted-foreground/20" />
+            <p className="text-[11px] text-muted-foreground/30 leading-relaxed">
+              Рабочая папка пуста.<br />Попроси агента создать файлы.
+            </p>
+            <button onClick={ensureWorkspace}
+              className="flex items-center gap-1.5 text-[11px] px-3 py-1.5 rounded-xl bg-primary/15 text-primary hover:bg-primary/25 transition-colors">
+              <FolderPlus size={11} /> Инициализировать
             </button>
-            <span className="text-foreground/70 truncate text-[11px]">{selectedFile.name}</span>
           </div>
-          <div className="flex-1 overflow-auto p-3 bg-black/25">
-            <pre className="text-[11px] text-foreground/60 leading-relaxed">
-              <code>{fileContent === null ? "Загрузка..." : fileContent}</code>
-            </pre>
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="flex items-center gap-2 px-3 py-2 shrink-0">
-            <button onClick={goUp} disabled={currentPath === chatRoot}
-              className="p-1 hover:bg-white/8 rounded-lg disabled:opacity-20 transition-colors" title="Вверх">
-              <ChevronRight size={12} className="rotate-180 text-muted-foreground/60" />
-            </button>
-            <span className="text-muted-foreground/40 truncate flex-1 text-[11px]">
-              {currentPath.replace("/home/runner/workspace/chat-workspaces", "~")}
-            </span>
-          </div>
-          <div className="flex-1 overflow-y-auto px-2 pb-2">
-            {listFiles.isPending && (
-              <div className="text-muted-foreground/30 text-center mt-8 text-[11px]">Загрузка...</div>
+        )}
+        {files.map(f => (
+          <div key={f.path} onClick={() => handleClick(f)}
+            className="flex items-center gap-2 px-2 py-1.5 hover:bg-white/5 rounded-xl cursor-pointer group transition-all"
+            data-testid={`file-entry-${f.name}`}>
+            {f.type === "directory"
+              ? <FolderOpen size={12} className="text-accent/60 shrink-0" />
+              : <FileText size={12} className="text-muted-foreground/40 shrink-0" />
+            }
+            <span className="truncate text-foreground/60 group-hover:text-foreground/90 transition-colors flex-1">{f.name}</span>
+            {f.size !== null && f.size !== undefined && f.type !== "directory" && (
+              <span className="text-[10px] text-muted-foreground/25 shrink-0">
+                {f.size > 1024 ? `${(f.size / 1024).toFixed(1)}кб` : `${f.size}б`}
+              </span>
             )}
-            {noWorkspace && (
-              <div className="flex flex-col items-center gap-3 mt-12 text-center px-4">
-                <FolderOpen size={28} className="text-muted-foreground/20" />
-                <p className="text-[11px] text-muted-foreground/30 leading-relaxed">
-                  Рабочая папка чата пуста
-                </p>
-                <button onClick={ensureWorkspace}
-                  className="flex items-center gap-1.5 text-[11px] px-3 py-1.5 rounded-xl bg-primary/15 text-primary hover:bg-primary/25 transition-colors">
-                  <FolderPlus size={11} /> Создать папку
-                </button>
-              </div>
-            )}
-            {files.map(f => (
-              <div key={f.path} onClick={() => handleClick(f)}
-                className="flex items-center gap-2 px-2 py-1.5 hover:bg-white/5 rounded-xl cursor-pointer group transition-all"
-                data-testid={`file-entry-${f.name}`}>
-                {f.type === "directory"
-                  ? <FolderOpen size={12} className="text-accent/60 shrink-0" />
-                  : <FileText size={12} className="text-muted-foreground/40 shrink-0" />
-                }
-                <span className="truncate text-foreground/60 group-hover:text-foreground/90 transition-colors">{f.name}</span>
-                {f.size !== null && f.size !== undefined && f.type !== "directory" && (
-                  <span className="ml-auto text-[10px] text-muted-foreground/25 shrink-0">
-                    {f.size > 1024 ? `${(f.size / 1024).toFixed(1)}кб` : `${f.size}б`}
-                  </span>
-                )}
-              </div>
-            ))}
           </div>
-        </>
+        ))}
+      </div>
+
+      {/* ZIP download banner when files exist */}
+      {files.length > 0 && (
+        <div className="px-3 pb-3">
+          <button onClick={downloadZip} disabled={zipping}
+            className="w-full flex items-center justify-center gap-2 py-2 rounded-xl text-[12px] font-medium transition-all"
+            style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}>
+            {zipping
+              ? <><Loader2 size={12} className="animate-spin text-primary" /> Создаю ZIP...</>
+              : <><Download size={12} className="text-accent" /> Скачать всё как ZIP</>}
+          </button>
+        </div>
       )}
     </div>
   );
@@ -196,7 +300,6 @@ function TerminalView({ chatId }: { chatId: number | null }) {
   const writeFile = useWriteFile();
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  // Reset when chat changes
   useEffect(() => {
     setCwd(CHAT_WORKSPACE(chatId));
     setHistory([]);
@@ -206,16 +309,12 @@ function TerminalView({ chatId }: { chatId: number | null }) {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [history]);
 
-  const handleRun = (e: React.KeyboardEvent) => {
-    if (e.key !== "Enter" || !cmd.trim()) return;
-    const c = cmd.trim();
-    setCmd("");
+  const runCmd = useCallback((c: string) => {
+    if (!c.trim()) return;
 
-    // Handle cd locally
     if (c.startsWith("cd ")) {
       const target = c.slice(3).trim();
       const newCwd = target.startsWith("/") ? target : `${cwd}/${target}`;
-      // Ensure workspace exists first
       writeFile.mutate({ data: { path: `${chatRoot}/.keep`, content: "" } }, {
         onSuccess: () => {
           executeCommand.mutate({ data: { command: `cd "${newCwd}" && pwd`, cwd } }, {
@@ -229,7 +328,6 @@ function TerminalView({ chatId }: { chatId: number | null }) {
       return;
     }
 
-    // Ensure workspace dir exists before running
     writeFile.mutate({ data: { path: `${chatRoot}/.keep`, content: "" } }, {
       onSuccess: () => {
         executeCommand.mutate({ data: { command: c, cwd } }, {
@@ -246,6 +344,13 @@ function TerminalView({ chatId }: { chatId: number | null }) {
         });
       },
     });
+  }, [cwd, chatRoot, executeCommand, writeFile]);
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key !== "Enter" || !cmd.trim()) return;
+    const c = cmd.trim();
+    setCmd("");
+    runCmd(c);
   };
 
   const displayCwd = cwd.replace("/home/runner/workspace/chat-workspaces", "~");
@@ -255,10 +360,7 @@ function TerminalView({ chatId }: { chatId: number | null }) {
       <div className="flex-1 overflow-y-auto p-3 space-y-3">
         {history.length === 0 && (
           <div className="text-muted-foreground/25 text-[11px] pt-2 leading-relaxed">
-            {chatId
-              ? `Рабочая папка: chat-${chatId}\nВведите команду и нажмите Enter`
-              : "Выберите чат для работы"
-            }
+            {chatId ? `~ chat-${chatId}\nВведите команду и нажмите Enter` : "Выберите чат для работы"}
           </div>
         )}
         {history.map((h, i) => (
@@ -282,14 +384,191 @@ function TerminalView({ chatId }: { chatId: number | null }) {
         <input
           value={cmd}
           onChange={e => setCmd(e.target.value)}
-          onKeyDown={handleRun}
+          onKeyDown={handleKeyDown}
           className="flex-1 bg-transparent border-none outline-none text-foreground/70 placeholder:text-muted-foreground/25 text-[12px]"
-          placeholder={chatId ? "npm install" : "выберите чат..."}
+          placeholder={chatId ? "введите команду..." : "выберите чат..."}
           autoFocus
           disabled={executeCommand.isPending || !chatId}
           data-testid="input-terminal-command"
         />
-        {executeCommand.isPending && <span className="text-primary/40 text-[10px] animate-pulse shrink-0">выполняю...</span>}
+        {executeCommand.isPending && <Loader2 size={10} className="text-primary/40 animate-spin shrink-0" />}
+      </div>
+    </div>
+  );
+}
+
+/* ─────────────── Git Panel ─────────────── */
+type GitStep = { label: string; cmd: string };
+type StepState = "idle" | "running" | "done" | "error";
+
+function GitPanel({ chatId }: { chatId: number | null }) {
+  const chatRoot = CHAT_WORKSPACE(chatId);
+  const [repoUrl, setRepoUrl] = useState("");
+  const [commitMsg, setCommitMsg] = useState("feat: initial commit from SYNAPSE AGENT");
+  const [steps, setSteps] = useState<{ step: GitStep; state: StepState; out: string }[]>([]);
+  const [running, setRunning] = useState(false);
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const executeCommand = useExecuteCommand();
+  const writeFile = useWriteFile();
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [steps]);
+
+  const gitSteps = (url: string, msg: string): GitStep[] => [
+    { label: "Инициализация репозитория", cmd: "git init" },
+    { label: "Настройка имени пользователя", cmd: 'git config user.email "synapse@agent.ai" && git config user.name "SYNAPSE AGENT"' },
+    { label: "Добавление файлов", cmd: "git add -A" },
+    { label: `Коммит: ${msg}`, cmd: `git commit -m "${msg.replace(/"/g, '\\"')}"` },
+    { label: "Настройка remote", cmd: `git remote remove origin 2>/dev/null || true && git remote add origin ${url}` },
+    { label: "Публикация на GitHub", cmd: `git push -u origin HEAD --force` },
+  ];
+
+  const runGit = async () => {
+    if (!repoUrl.trim() || !chatId) return;
+    setRunning(true);
+    setDone(false);
+    setError(null);
+    const stepsToRun = gitSteps(repoUrl.trim(), commitMsg.trim() || "feat: initial commit");
+    setSteps(stepsToRun.map(s => ({ step: s, state: "idle", out: "" })));
+
+    // ensure workspace exists
+    await new Promise<void>(res =>
+      writeFile.mutate({ data: { path: `${chatRoot}/.keep`, content: "" } }, { onSuccess: () => res(), onError: () => res() })
+    );
+
+    let failed = false;
+    for (let i = 0; i < stepsToRun.length; i++) {
+      if (failed) {
+        setSteps(prev => prev.map((s, j) => j === i ? { ...s, state: "error", out: "Пропущено" } : s));
+        continue;
+      }
+
+      setSteps(prev => prev.map((s, j) => j === i ? { ...s, state: "running" } : s));
+
+      const result = await new Promise<{ out: string; ok: boolean }>(res => {
+        executeCommand.mutate(
+          { data: { command: stepsToRun[i].cmd, cwd: chatRoot } },
+          {
+            onSuccess: r => {
+              const out = [r.stdout, r.stderr].filter(Boolean).join("\n").trim();
+              res({ out, ok: r.exitCode === 0 });
+            },
+            onError: err => {
+              res({ out: err instanceof Error ? err.message : "Ошибка", ok: false });
+            },
+          }
+        );
+      });
+
+      const state: StepState = result.ok ? "done" : "error";
+      setSteps(prev => prev.map((s, j) => j === i ? { ...s, state, out: result.out } : s));
+
+      if (!result.ok && i !== 0 && !(stepsToRun[i].cmd.includes("remote remove"))) {
+        failed = true;
+        setError(`Шаг «${stepsToRun[i].label}» завершился с ошибкой`);
+      }
+    }
+
+    setRunning(false);
+    if (!failed) setDone(true);
+  };
+
+  return (
+    <div className="flex flex-col h-full font-mono text-[12px]">
+      <div className="flex-1 overflow-y-auto p-3 space-y-3">
+
+        {/* Header */}
+        <div className="flex items-center gap-2 text-muted-foreground/50 mb-1">
+          <Github size={14} className="text-foreground/40" />
+          <span className="text-[11px] font-sans">Публикация на GitHub</span>
+        </div>
+
+        {/* Instructions */}
+        <div className="rounded-xl p-2.5 text-[11px] leading-relaxed font-sans text-muted-foreground/50"
+          style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)" }}>
+          1. Создай репозиторий на <span className="text-accent/70">github.com</span><br />
+          2. Скопируй HTTPS URL репозитория<br />
+          3. Вставь ниже и нажми «Запушить»
+        </div>
+
+        {/* Repo URL */}
+        <div className="space-y-1">
+          <label className="text-[10px] text-muted-foreground/40 font-sans">URL репозитория</label>
+          <input
+            value={repoUrl}
+            onChange={e => setRepoUrl(e.target.value)}
+            placeholder="https://github.com/user/repo.git"
+            className="w-full bg-black/30 border border-white/8 rounded-xl px-3 py-2 text-[11px] text-foreground/80 placeholder:text-muted-foreground/25 focus:outline-none focus:border-primary/30 font-mono"
+          />
+        </div>
+
+        {/* Commit message */}
+        <div className="space-y-1">
+          <label className="text-[10px] text-muted-foreground/40 font-sans">Сообщение коммита</label>
+          <input
+            value={commitMsg}
+            onChange={e => setCommitMsg(e.target.value)}
+            placeholder="feat: initial commit"
+            className="w-full bg-black/30 border border-white/8 rounded-xl px-3 py-2 text-[11px] text-foreground/80 placeholder:text-muted-foreground/25 focus:outline-none focus:border-primary/30 font-mono"
+          />
+        </div>
+
+        {/* Push button */}
+        <button
+          onClick={runGit}
+          disabled={running || !repoUrl.trim() || !chatId}
+          className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-[12px] font-medium font-sans transition-all disabled:opacity-40"
+          style={{ background: running ? "rgba(25,95,53,0.3)" : "rgba(25,95,53,0.5)", border: "1px solid rgba(25,200,80,0.2)", color: "#4ade80" }}
+        >
+          {running
+            ? <><Loader2 size={12} className="animate-spin" /> Выполняю git...</>
+            : done
+            ? <><CheckCircle2 size={12} /> Запушено!</>
+            : <><GitBranch size={12} /> Запушить на GitHub</>}
+        </button>
+
+        {/* Step log */}
+        {steps.length > 0 && (
+          <div className="space-y-1.5">
+            {steps.map((s, i) => (
+              <div key={i} className="flex items-start gap-2">
+                <span className="mt-0.5 shrink-0">
+                  {s.state === "idle" && <span className="w-3 h-3 block rounded-full bg-white/10" />}
+                  {s.state === "running" && <Loader2 size={12} className="animate-spin text-primary" />}
+                  {s.state === "done" && <CheckCircle2 size={12} className="text-green-400" />}
+                  {s.state === "error" && <AlertCircle size={12} className="text-red-400" />}
+                </span>
+                <div className="flex-1 min-w-0">
+                  <div className={`text-[11px] font-sans truncate ${
+                    s.state === "done" ? "text-foreground/60" :
+                    s.state === "error" ? "text-red-400/80" :
+                    s.state === "running" ? "text-primary" :
+                    "text-muted-foreground/30"
+                  }`}>{s.step.label}</div>
+                  {s.out && s.state === "error" && (
+                    <div className="text-[10px] text-red-400/60 whitespace-pre-wrap mt-0.5 leading-relaxed">{s.out}</div>
+                  )}
+                </div>
+              </div>
+            ))}
+            {done && (
+              <div className="flex items-center gap-2 mt-2 text-green-400/70 text-[11px] font-sans">
+                <CheckCircle2 size={12} /> Код опубликован на GitHub!
+              </div>
+            )}
+            {error && !done && (
+              <div className="flex items-start gap-2 mt-2 text-red-400/70 text-[11px] font-sans">
+                <AlertCircle size={12} className="shrink-0 mt-0.5" />
+                <span>{error}</span>
+              </div>
+            )}
+          </div>
+        )}
+
+        <div ref={bottomRef} />
       </div>
     </div>
   );

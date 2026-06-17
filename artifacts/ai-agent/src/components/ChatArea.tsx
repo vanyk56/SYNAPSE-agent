@@ -210,7 +210,7 @@ function MessageContent({
 }
 
 /* ─────────────── Main ChatArea ─────────────── */
-export function ChatArea({ chatId }: { chatId: number | null }) {
+export function ChatArea({ chatId, onFilesCreated }: { chatId: number | null; onFilesCreated?: () => void }) {
   const queryClient = useQueryClient();
   const { data: messages } = useListMessages(chatId || 0, {
     query: { enabled: !!chatId, queryKey: getListMessagesQueryKey(chatId || 0) }
@@ -218,7 +218,7 @@ export function ChatArea({ chatId }: { chatId: number | null }) {
   const { data: chat } = useGetChat(chatId || 0, {
     query: { enabled: !!chatId, queryKey: getGetChatQueryKey(chatId || 0) }
   });
-  const { streamMessage, isStreaming, streamContent, streamStatus, lastFullContent } = useStreamChat(chatId);
+  const { streamMessage, isStreaming, streamContent, streamStatus, lastFullContent } = useStreamChat(chatId, onFilesCreated);
   const writeFile = useWriteFile();
 
   const [input, setInput] = useState("");
