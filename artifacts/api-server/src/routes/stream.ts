@@ -1,25 +1,31 @@
 import { Router } from "express";
 import { db, chatsTable, messagesTable, settingsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
+import path from "path";
+import fs from "fs/promises";
 
 const router = Router();
 
-const AGENT_SYSTEM_PROMPT = `You are SYNAPSE AGENT — an expert AI coding agent. You can:
-- Write and create files using the special syntax below
-- Execute terminal commands
-- Build websites, Telegram bots, APIs, and any software
+const WORKSPACE_ROOT = process.env.WORKSPACE_ROOT || "/home/runner/workspace";
 
-When you want to create or modify a file, use this exact format:
-<create_file path="path/to/file.ext">
-file contents here
+const AGENT_SYSTEM_PROMPT = `You are SYNAPSE AGENT — an expert AI coding agent. You have the ability to create files and run commands in the user's workspace.
+
+IMPORTANT: When creating files, ALWAYS use this EXACT format with complete file contents:
+<create_file path="filename.ext">
+complete file contents here
 </create_file>
 
-When you want to run a terminal command, use:
+When you want to suggest running a terminal command, use:
 <run_command>
 command here
 </run_command>
 
-Always explain what you're doing step by step. Be concise but thorough. Use markdown for code blocks.`;
+Rules:
+- Always write complete, working file contents inside <create_file> tags — never truncate or use placeholders
+- Files are saved to the chat workspace directory automatically
+- Explain what you're doing step by step before and after creating files
+- Use markdown code blocks (\`\`\`lang) for displaying code snippets in your explanation
+- Be concise but thorough`;
 
 function estimateTokens(text: string): number {
   return Math.ceil(text.length / 4);
@@ -33,6 +39,16 @@ async function getApiKey(): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+function safePath(p: string, chatRoot: string): string {
+  // If absolute — resolve as-is; if relative — resolve relative to chatRoot
+  const resolved = path.isAbsolute(p) ? path.resolve(p) : path.resolve(chatRoot, p);
+  // Allow writes anywhere inside workspace root
+  if (!resolved.startsWith(path.resolve(WORKSPACE_ROOT))) {
+    throw new Error("Path traversal not allowed");
+  }
+  return resolved;
 }
 
 router.post("/chats/:id/stream", async (req, res) => {
@@ -56,6 +72,9 @@ router.post("/chats/:id/stream", async (req, res) => {
       res.end();
       return;
     }
+
+    // Chat-specific workspace directory
+    const chatRoot = path.join(WORKSPACE_ROOT, "chat-workspaces", `chat-${chatId}`);
 
     const [userMsg] = await db.insert(messagesTable).values({
       chatId,
@@ -91,7 +110,6 @@ router.post("/chats/:id/stream", async (req, res) => {
     const modelRow = await db.select().from(settingsTable).where(eq(settingsTable.key, "default_model"));
     const activeModel = modelRow[0]?.value || "anthropic/claude-3.5-sonnet";
 
-    // Always sync chat model to current default so display stays accurate
     if (chat.model !== activeModel) {
       await db.update(chatsTable).set({ model: activeModel }).where(eq(chatsTable.id, chatId));
     }
@@ -101,6 +119,8 @@ router.post("/chats/:id/stream", async (req, res) => {
       { role: "system", content: AGENT_SYSTEM_PROMPT },
       ...history.map(m => ({ role: m.role, content: m.content })),
     ];
+
+    send({ type: "status", status: "Подключаюсь к AI..." });
 
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
@@ -130,8 +150,9 @@ router.post("/chats/:id/stream", async (req, res) => {
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let buffer = "";
+    let writingFile = false;
 
-    send({ type: "status", status: "Пишу ответ..." });
+    send({ type: "status", status: "Генерирую ответ..." });
 
     while (true) {
       const { done, value } = await reader.read();
@@ -144,7 +165,7 @@ router.post("/chats/:id/stream", async (req, res) => {
       for (const line of lines) {
         if (!line.startsWith("data: ")) continue;
         const data = line.slice(6).trim();
-        if (data === "[DONE]") continue;
+        if (!data || data === "[DONE]") continue;
 
         try {
           const parsed = JSON.parse(data) as {
@@ -157,9 +178,15 @@ router.post("/chats/:id/stream", async (req, res) => {
             fullContent += delta;
             tokenCount += estimateTokens(delta);
 
-            if (fullContent.includes("<create_file") && !fullContent.includes("</create_file>")) {
-              send({ type: "status", status: "Пишу код..." });
-            } else if (fullContent.includes("<run_command>")) {
+            // Send intermediate status updates
+            const inFileNow = fullContent.includes("<create_file") && !fullContent.includes("</create_file>");
+            if (inFileNow && !writingFile) {
+              writingFile = true;
+              send({ type: "status", status: "Пишу код файла..." });
+            } else if (!inFileNow && writingFile && fullContent.includes("</create_file>")) {
+              writingFile = false;
+              send({ type: "status", status: "Файл готов ✓" });
+            } else if (fullContent.includes("<run_command>") && !fullContent.includes("</run_command>")) {
               send({ type: "status", status: "Подготавливаю команду..." });
             }
 
@@ -169,9 +196,29 @@ router.post("/chats/:id/stream", async (req, res) => {
           if (parsed.usage?.total_tokens) {
             tokenCount = parsed.usage.total_tokens;
           }
-        } catch {
-        }
+        } catch { /* ignore malformed chunks */ }
       }
+    }
+
+    // Auto-create files on the server side immediately after streaming
+    const fileRe = /<create_file\s+path="([^"]+)">([\s\S]*?)<\/create_file>/g;
+    let fm;
+    const createdFiles: string[] = [];
+    while ((fm = fileRe.exec(fullContent)) !== null) {
+      const [, filePath, fileContent] = fm;
+      try {
+        const fullFilePath = safePath(filePath, chatRoot);
+        await fs.mkdir(path.dirname(fullFilePath), { recursive: true });
+        await fs.writeFile(fullFilePath, fileContent, "utf-8");
+        createdFiles.push(filePath);
+      } catch (err) {
+        req.log.error({ err, filePath }, "Failed to auto-create file");
+      }
+    }
+
+    if (createdFiles.length > 0) {
+      send({ type: "status", status: `Создано файлов: ${createdFiles.length}` });
+      send({ type: "files_created", files: createdFiles });
     }
 
     const [assistantMsg] = await db.insert(messagesTable).values({

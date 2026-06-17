@@ -40,16 +40,21 @@ export function useStreamChat(chatId: number | null) {
         buffer = lines.pop() || '';
 
         for (const line of lines) {
-          if (!line.trim()) continue;
+          // SSE format: each event line starts with "data: "
+          if (!line.startsWith('data: ')) continue;
+          const raw = line.slice(6).trim();
+          if (!raw || raw === '[DONE]') continue;
+
           try {
-            const event = JSON.parse(line);
+            const event = JSON.parse(raw);
+
             if (event.type === 'chunk' && event.content) {
               contentRef.current += event.content;
               setStreamContent(contentRef.current);
             } else if (event.type === 'status' && event.status) {
               setStreamStatus(event.status);
             } else if (event.type === 'model') {
-              // model sync event — ignored on client, chat query invalidation handles display
+              // model sync — handled via query invalidation
             } else if (event.type === 'done') {
               setLastFullContent(contentRef.current);
               setIsStreaming(false);
@@ -60,6 +65,11 @@ export function useStreamChat(chatId: number | null) {
             } else if (event.type === 'error') {
               setIsStreaming(false);
               setStreamStatus(null);
+              setStreamContent('');
+              queryClient.invalidateQueries({ queryKey: getListMessagesQueryKey(chatId) });
+              queryClient.invalidateQueries({ queryKey: getListChatsQueryKey() });
+            } else if (event.type === 'user_message') {
+              queryClient.invalidateQueries({ queryKey: getListMessagesQueryKey(chatId) });
             }
           } catch { /* ignore parse errors */ }
         }
@@ -67,6 +77,7 @@ export function useStreamChat(chatId: number | null) {
     } catch {
       setIsStreaming(false);
       setStreamStatus(null);
+      setStreamContent('');
     }
   }, [chatId, queryClient]);
 

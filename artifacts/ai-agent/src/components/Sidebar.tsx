@@ -34,7 +34,6 @@ export function Sidebar({ activeChatId, onSelectChat }: { activeChatId: number |
     });
   };
 
-  // When model is saved in settings, refresh the active chat query so bottom stats update
   const handleModelSaved = () => {
     if (activeChatId) {
       queryClient.invalidateQueries({ queryKey: getGetChatQueryKey(activeChatId) });
@@ -46,8 +45,8 @@ export function Sidebar({ activeChatId, onSelectChat }: { activeChatId: number |
     <>
       <div className="synapse-sidebar-bg flex flex-col h-full w-60 select-none text-sidebar-foreground" style={{ borderRight: "1px solid rgba(255,255,255,0.06)" }}>
 
-        {/* Logo — no border line */}
-        <div className="px-4 py-4">
+        {/* Logo */}
+        <div className="px-4 pt-4 pb-3">
           <div className="flex items-center gap-2.5">
             <img src="/synapse-icon.webp" alt="Synapse" className="w-7 h-7 rounded-xl shrink-0" />
             <span className="synapse-logo-text text-base font-bold tracking-widest uppercase">
@@ -104,24 +103,34 @@ export function Sidebar({ activeChatId, onSelectChat }: { activeChatId: number |
           ))}
         </div>
 
-        {/* Bottom bar — no top border, very subtle separator */}
-        <div className="p-2 flex items-center gap-1" style={{ borderTop: "1px solid rgba(255,255,255,0.05)" }}>
-          <button
-            onClick={() => setSettingsOpen(true)}
-            className="flex-1 flex items-center gap-2 px-3 py-2 rounded-xl text-muted-foreground/60 hover:text-sidebar-foreground hover:bg-white/5 transition-all"
-            data-testid="button-open-settings"
-          >
-            <Settings size={14} />
-            <span className="text-sm">Настройки</span>
-          </button>
-          <button
-            onClick={toggle}
-            className="p-2 rounded-xl text-muted-foreground/60 hover:text-sidebar-foreground hover:bg-white/5 transition-all"
-            title={theme === "dark" ? "Светлая тема" : "Тёмная тема"}
-            data-testid="button-toggle-theme"
-          >
-            {theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
-          </button>
+        {/* Bottom block — rounded card, NO separator line */}
+        <div className="p-3">
+          <div className="rounded-2xl overflow-hidden" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)" }}>
+            {/* Settings row */}
+            <button
+              onClick={() => setSettingsOpen(true)}
+              className="w-full flex items-center gap-2.5 px-3 py-2.5 text-muted-foreground/70 hover:text-sidebar-foreground hover:bg-white/5 transition-all text-left"
+              data-testid="button-open-settings"
+            >
+              <Settings size={14} className="shrink-0" />
+              <span className="text-sm font-medium">Настройки</span>
+            </button>
+
+            {/* Subtle inner divider */}
+            <div style={{ height: "1px", background: "rgba(255,255,255,0.05)", margin: "0 10px" }} />
+
+            {/* Theme toggle row */}
+            <button
+              onClick={toggle}
+              className="w-full flex items-center gap-2.5 px-3 py-2.5 text-muted-foreground/70 hover:text-sidebar-foreground hover:bg-white/5 transition-all text-left"
+              data-testid="button-toggle-theme"
+            >
+              {theme === "dark"
+                ? <><Sun size={14} className="shrink-0" /><span className="text-sm font-medium">Светлая тема</span></>
+                : <><Moon size={14} className="shrink-0" /><span className="text-sm font-medium">Тёмная тема</span></>
+              }
+            </button>
+          </div>
         </div>
       </div>
 
