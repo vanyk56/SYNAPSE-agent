@@ -85,7 +85,7 @@ async function generateTitle(userMessage: string, apiKey: string): Promise<strin
 
 router.post("/chats/:id/stream", async (req, res) => {
   const chatId = parseInt(req.params.id);
-  const { content } = req.body;
+  const { content, images } = req.body as { content: string; images?: string[] };
 
   res.setHeader("Content-Type", "text/event-stream");
   res.setHeader("Cache-Control", "no-cache");
@@ -159,9 +159,24 @@ router.post("/chats/:id/stream", async (req, res) => {
     }
     send({ type: "model", model: activeModel });
 
-    const messages = [
+    // Build multimodal user content for the CURRENT message if images are attached
+    type TextPart = { type: "text"; text: string };
+    type ImagePart = { type: "image_url"; image_url: { url: string } };
+    type MsgContent = string | (TextPart | ImagePart)[];
+
+    const currentUserContent: MsgContent = (images && images.length > 0)
+      ? [
+          ...images.map((url): ImagePart => ({ type: "image_url", image_url: { url } })),
+          { type: "text", text: content },
+        ]
+      : content;
+
+    // All prior messages use plain text (already stored in DB as text)
+    const priorHistory = history.slice(0, -1); // exclude the just-inserted user msg
+    const messages: { role: string; content: MsgContent }[] = [
       { role: "system", content: AGENT_SYSTEM_PROMPT },
-      ...history.map(m => ({ role: m.role, content: m.content })),
+      ...priorHistory.map(m => ({ role: m.role, content: m.content })),
+      { role: "user", content: currentUserContent },
     ];
 
     send({ type: "status", status: "Подключаюсь к AI..." });

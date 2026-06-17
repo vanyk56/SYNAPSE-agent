@@ -11,7 +11,7 @@ import { getListChatsQueryKey } from "@workspace/api-client-react";
 import { useStreamChat } from "@/hooks/use-stream-chat";
 import {
   Send, Paperclip, Copy, Check, Loader2, Zap,
-  FileCode, Terminal, Play, ChevronDown, CheckCircle2
+  FileCode, Terminal, Play, ChevronDown, CheckCircle2, X
 } from "lucide-react";
 
 /* ─────────────── Octopus animation ─────────────── */
@@ -320,6 +320,7 @@ export function ChatArea({ chatId, onFilesCreated }: { chatId: number | null; on
 
   const [input, setInput] = useState("");
   const [showCompletion, setShowCompletion] = useState(false);
+  const [attachedImages, setAttachedImages] = useState<{ name: string; dataUrl: string }[]>([]);
   // per-message command states: messageId → Map<cmd, RunCmd>
   const [cmdStates, setCmdStates] = useState<Map<number, Map<string, RunCmd>>>(new Map());
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -361,11 +362,26 @@ export function ChatArea({ chatId, onFilesCreated }: { chatId: number | null; on
     });
   }, []);
 
+  const handleImageFiles = (files: FileList | null) => {
+    if (!files) return;
+    const imageFiles = Array.from(files).filter(f => f.type.startsWith("image/"));
+    imageFiles.slice(0, 4).forEach(file => {
+      const reader = new FileReader();
+      reader.onload = e => {
+        const dataUrl = e.target?.result as string;
+        setAttachedImages(prev => [...prev.slice(-3), { name: file.name, dataUrl }]);
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
   const handleSend = () => {
-    if (!input.trim() || isStreaming) return;
-    const content = input;
+    if ((!input.trim() && attachedImages.length === 0) || isStreaming) return;
+    const content = input || "(Изображение)";
+    const images = attachedImages.map(i => i.dataUrl);
     setInput("");
-    streamMessage(content);
+    setAttachedImages([]);
+    streamMessage(content, images);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -461,15 +477,43 @@ export function ChatArea({ chatId, onFilesCreated }: { chatId: number | null; on
 
       {/* Input bar */}
       <div className="px-5 pb-4 pt-2 shrink-0">
+
+        {/* Image previews */}
+        {attachedImages.length > 0 && (
+          <div className="flex gap-2 mb-2 flex-wrap">
+            {attachedImages.map((img, i) => (
+              <div key={i} className="relative group rounded-xl overflow-hidden shrink-0"
+                style={{ width: 64, height: 64, border: "1px solid rgba(255,255,255,0.12)" }}>
+                <img src={img.dataUrl} alt={img.name}
+                  className="w-full h-full object-cover" />
+                <button
+                  onClick={() => setAttachedImages(prev => prev.filter((_, j) => j !== i))}
+                  className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                  style={{ background: "rgba(0,0,0,0.7)" }}
+                >
+                  <X size={9} className="text-white" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
         <div className="relative flex items-center bg-black/20 border border-white/8 rounded-2xl backdrop-blur-sm focus-within:border-primary/25 transition-colors">
           <button
             onClick={() => fileInputRef.current?.click()}
-            className="shrink-0 ml-3 p-2 text-muted-foreground/40 hover:text-muted-foreground/70 transition-colors rounded-xl"
-            title="Прикрепить файл"
+            className={`shrink-0 ml-3 p-2 transition-colors rounded-xl ${attachedImages.length > 0 ? "text-primary" : "text-muted-foreground/40 hover:text-muted-foreground/70"}`}
+            title="Прикрепить изображение"
           >
             <Paperclip size={15} />
           </button>
-          <input ref={fileInputRef} type="file" className="hidden" multiple />
+          <input
+            ref={fileInputRef}
+            type="file"
+            className="hidden"
+            accept="image/*"
+            multiple
+            onChange={e => { handleImageFiles(e.target.files); e.target.value = ""; }}
+          />
 
           <textarea
             value={input}
@@ -485,7 +529,7 @@ export function ChatArea({ chatId, onFilesCreated }: { chatId: number | null; on
 
           <button
             onClick={handleSend}
-            disabled={!input.trim() || isStreaming}
+            disabled={(!input.trim() && attachedImages.length === 0) || isStreaming}
             className="shrink-0 mr-3 p-2.5 bg-primary disabled:bg-primary/25 text-primary-foreground rounded-xl transition-all hover:bg-primary/90 disabled:cursor-not-allowed"
             data-testid="button-send"
           >

@@ -10,7 +10,7 @@ export function useStreamChat(chatId: number | null, onFilesCreated?: () => void
   const contentRef = useRef('');
   const queryClient = useQueryClient();
 
-  const streamMessage = useCallback(async (content: string) => {
+  const streamMessage = useCallback(async (content: string, images?: string[]) => {
     if (!chatId) return;
     setIsStreaming(true);
     setStreamContent('');
@@ -22,7 +22,7 @@ export function useStreamChat(chatId: number | null, onFilesCreated?: () => void
       const response = await fetch(`/api/chats/${chatId}/stream`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content })
+        body: JSON.stringify({ content, images: images?.length ? images : undefined })
       });
 
       if (!response.body) throw new Error('No response body');
