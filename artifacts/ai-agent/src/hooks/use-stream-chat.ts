@@ -54,6 +54,9 @@ export function useStreamChat(chatId: number | null, onFilesCreated?: () => void
               setStreamStatus(event.status);
             } else if (event.type === 'model') {
               // model sync — handled via query invalidation
+            } else if (event.type === 'title') {
+              // Chat was auto-renamed — refresh sidebar immediately
+              queryClient.invalidateQueries({ queryKey: getListChatsQueryKey() });
             } else if (event.type === 'files_created') {
               // Server created files — trigger file panel refresh
               onFilesCreated?.();

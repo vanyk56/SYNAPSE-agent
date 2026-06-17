@@ -42,13 +42,45 @@ async function getApiKey(): Promise<string | null> {
 }
 
 function safePath(p: string, chatRoot: string): string {
-  // If absolute — resolve as-is; if relative — resolve relative to chatRoot
   const resolved = path.isAbsolute(p) ? path.resolve(p) : path.resolve(chatRoot, p);
-  // Allow writes anywhere inside workspace root
   if (!resolved.startsWith(path.resolve(WORKSPACE_ROOT))) {
     throw new Error("Path traversal not allowed");
   }
   return resolved;
+}
+
+/** Generate a short 4-6 word title from the user's first message using a cheap, fast model */
+async function generateTitle(userMessage: string, apiKey: string): Promise<string | null> {
+  try {
+    const resp = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+        "HTTP-Referer": "https://synapse-agent.replit.app",
+        "X-Title": "SYNAPSE AGENT",
+      },
+      body: JSON.stringify({
+        model: "google/gemini-2.0-flash-001",
+        messages: [
+          {
+            role: "user",
+            content: `Create a short 3-5 word title in Russian for a chat that starts with this message. Reply with ONLY the title, no quotes, no punctuation at the end:\n\n"${userMessage.slice(0, 300)}"`,
+          },
+        ],
+        max_tokens: 20,
+        stream: false,
+      }),
+    });
+    if (!resp.ok) return null;
+    const data = await resp.json() as { choices?: { message?: { content?: string } }[] };
+    const raw = data.choices?.[0]?.message?.content?.trim();
+    if (!raw) return null;
+    // Clean quotes/punctuation and cap at 60 chars
+    return raw.replace(/^["'«»]|["'«»]$/g, "").trim().slice(0, 60) || null;
+  } catch {
+    return null;
+  }
 }
 
 router.post("/chats/:id/stream", async (req, res) => {
@@ -73,8 +105,10 @@ router.post("/chats/:id/stream", async (req, res) => {
       return;
     }
 
-    // Chat-specific workspace directory
     const chatRoot = path.join(WORKSPACE_ROOT, "chat-workspaces", `chat-${chatId}`);
+
+    // Fetch API key early so we can use it for title generation too
+    const apiKey = await getApiKey();
 
     const [userMsg] = await db.insert(messagesTable).values({
       chatId,
@@ -85,19 +119,25 @@ router.post("/chats/:id/stream", async (req, res) => {
 
     send({ type: "user_message", message: { ...userMsg, createdAt: userMsg.createdAt.toISOString() } });
 
-    const history = await db.select().from(messagesTable)
-      .where(eq(messagesTable.chatId, chatId))
-      .orderBy(messagesTable.createdAt);
+    // Auto-title: fire off in background if this is the first message
+    const isDefaultTitle = chat.title === "Новый чат" || chat.title === "New Chat";
+    if (isDefaultTitle && apiKey) {
+      generateTitle(content, apiKey).then(title => {
+        if (!title) return;
+        return db.update(chatsTable)
+          .set({ title })
+          .where(eq(chatsTable.id, chatId))
+          .then(() => {
+            // Send title update as SSE event so sidebar refreshes immediately
+            try { send({ type: "title", title }); } catch { /* stream may be closed */ }
+          });
+      }).catch(() => {});
+    }
 
-    const apiKey = await getApiKey();
     if (!apiKey) {
       const errContent = "Токен OpenRouter API не настроен. Пожалуйста, добавь ключ в Настройках (кнопка внизу боковой панели).";
       const [assistantMsg] = await db.insert(messagesTable).values({
-        chatId,
-        role: "assistant",
-        content: errContent,
-        tokensUsed: 0,
-        status: "error",
+        chatId, role: "assistant", content: errContent, tokensUsed: 0, status: "error",
       }).returning();
       send({ type: "chunk", content: errContent });
       send({ type: "done", tokens: 0, message: { ...assistantMsg, createdAt: assistantMsg.createdAt.toISOString() } });
@@ -106,6 +146,10 @@ router.post("/chats/:id/stream", async (req, res) => {
     }
 
     send({ type: "status", status: "Думаю..." });
+
+    const history = await db.select().from(messagesTable)
+      .where(eq(messagesTable.chatId, chatId))
+      .orderBy(messagesTable.createdAt);
 
     const modelRow = await db.select().from(settingsTable).where(eq(settingsTable.key, "default_model"));
     const activeModel = modelRow[0]?.value || "anthropic/claude-3.5-sonnet";
@@ -178,7 +222,6 @@ router.post("/chats/:id/stream", async (req, res) => {
             fullContent += delta;
             tokenCount += estimateTokens(delta);
 
-            // Send intermediate status updates
             const inFileNow = fullContent.includes("<create_file") && !fullContent.includes("</create_file>");
             if (inFileNow && !writingFile) {
               writingFile = true;
@@ -200,7 +243,7 @@ router.post("/chats/:id/stream", async (req, res) => {
       }
     }
 
-    // Auto-create files on the server side immediately after streaming
+    // Auto-create files on the server side after streaming
     const fileRe = /<create_file\s+path="([^"]+)">([\s\S]*?)<\/create_file>/g;
     let fm;
     const createdFiles: string[] = [];
@@ -222,11 +265,7 @@ router.post("/chats/:id/stream", async (req, res) => {
     }
 
     const [assistantMsg] = await db.insert(messagesTable).values({
-      chatId,
-      role: "assistant",
-      content: fullContent,
-      tokensUsed: tokenCount,
-      status: "done",
+      chatId, role: "assistant", content: fullContent, tokensUsed: tokenCount, status: "done",
     }).returning();
 
     await db.update(chatsTable).set({ updatedAt: new Date() }).where(eq(chatsTable.id, chatId));
