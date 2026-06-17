@@ -1,4 +1,4 @@
-import { Plus, Trash, Settings, Sun, Moon } from "lucide-react";
+import { Plus, Trash, Settings, Sun, Moon, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useListChats, useCreateChat, useDeleteChat, getListChatsQueryKey, getGetChatQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -13,6 +13,7 @@ export function Sidebar({ activeChatId, onSelectChat }: { activeChatId: number |
   const deleteChat = useDeleteChat();
   const queryClient = useQueryClient();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const { theme, toggle } = useTheme();
 
   const handleNewChat = () => {
@@ -41,18 +42,99 @@ export function Sidebar({ activeChatId, onSelectChat }: { activeChatId: number |
     }
   };
 
+  /* ── Collapsed state ── */
+  if (collapsed) {
+    return (
+      <>
+        <div
+          className="synapse-sidebar-bg flex flex-col items-center py-3 gap-3 h-full shrink-0"
+          style={{ width: 52, borderRight: "1px solid rgba(255,255,255,0.06)" }}
+        >
+          {/* Logo emblem */}
+          <div className="flex flex-col items-center gap-1 mb-1">
+            <img
+              src="/synapse-icon.webp"
+              alt="Synapse"
+              className="w-8 h-8 rounded-xl cursor-pointer hover:scale-105 transition-transform"
+              onClick={() => setCollapsed(false)}
+              title="Открыть историю чатов"
+            />
+          </div>
+
+          {/* Expand button */}
+          <button
+            onClick={() => setCollapsed(false)}
+            className="p-2 rounded-xl text-muted-foreground/40 hover:text-primary hover:bg-white/5 transition-all"
+            title="Открыть боковую панель"
+          >
+            <PanelLeftOpen size={15} />
+          </button>
+
+          {/* New chat */}
+          <button
+            onClick={() => { setCollapsed(false); handleNewChat(); }}
+            className="p-2 rounded-xl bg-primary/80 hover:bg-primary text-primary-foreground transition-all"
+            title="Новый чат"
+          >
+            <Plus size={15} />
+          </button>
+
+          {/* Chat dots — show active indicator */}
+          <div className="flex-1 flex flex-col items-center gap-1.5 py-1 overflow-hidden">
+            {chats?.slice(0, 8).map(chat => (
+              <button
+                key={chat.id}
+                onClick={() => { onSelectChat(chat.id); setCollapsed(false); }}
+                title={chat.title || "Без названия"}
+                className={`w-2 h-2 rounded-full transition-all ${
+                  activeChatId === chat.id
+                    ? "bg-primary scale-125"
+                    : "bg-white/15 hover:bg-white/30"
+                }`}
+              />
+            ))}
+          </div>
+
+          {/* Settings icon */}
+          <button
+            onClick={() => setSettingsOpen(true)}
+            className="p-2 rounded-xl text-muted-foreground/40 hover:text-sidebar-foreground hover:bg-white/5 transition-all"
+            title="Настройки"
+          >
+            <Settings size={14} />
+          </button>
+        </div>
+
+        <SettingsDialog
+          open={settingsOpen}
+          onClose={() => setSettingsOpen(false)}
+          activeChatId={activeChatId}
+          onModelSaved={handleModelSaved}
+        />
+      </>
+    );
+  }
+
+  /* ── Expanded state ── */
   return (
     <>
-      <div className="synapse-sidebar-bg flex flex-col h-full w-60 select-none text-sidebar-foreground" style={{ borderRight: "1px solid rgba(255,255,255,0.06)" }}>
-
-        {/* Logo */}
-        <div className="px-4 pt-4 pb-3">
-          <div className="flex items-center gap-2.5">
-            <img src="/synapse-icon.webp" alt="Synapse" className="w-7 h-7 rounded-xl shrink-0" />
-            <span className="synapse-logo-text text-base font-bold tracking-widest uppercase">
-              SYNAPSE AGENT
-            </span>
-          </div>
+      <div
+        className="synapse-sidebar-bg flex flex-col h-full select-none text-sidebar-foreground"
+        style={{ width: 240, borderRight: "1px solid rgba(255,255,255,0.06)", transition: "width 0.2s ease" }}
+      >
+        {/* Logo row with collapse button */}
+        <div className="px-3 pt-3 pb-2 flex items-center gap-2">
+          <img src="/synapse-icon.webp" alt="Synapse" className="w-7 h-7 rounded-xl shrink-0" />
+          <span className="synapse-logo-text text-sm font-bold tracking-widest uppercase flex-1 truncate">
+            SYNAPSE AGENT
+          </span>
+          <button
+            onClick={() => setCollapsed(true)}
+            className="p-1.5 rounded-xl text-muted-foreground/30 hover:text-muted-foreground/70 hover:bg-white/5 transition-all shrink-0"
+            title="Свернуть панель"
+          >
+            <PanelLeftClose size={14} />
+          </button>
         </div>
 
         {/* New Chat */}
@@ -103,10 +185,9 @@ export function Sidebar({ activeChatId, onSelectChat }: { activeChatId: number |
           ))}
         </div>
 
-        {/* Bottom block — rounded card, NO separator line */}
+        {/* Bottom block */}
         <div className="p-3">
           <div className="rounded-2xl overflow-hidden" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)" }}>
-            {/* Settings row */}
             <button
               onClick={() => setSettingsOpen(true)}
               className="w-full flex items-center gap-2.5 px-3 py-2.5 text-muted-foreground/70 hover:text-sidebar-foreground hover:bg-white/5 transition-all text-left"
@@ -115,11 +196,7 @@ export function Sidebar({ activeChatId, onSelectChat }: { activeChatId: number |
               <Settings size={14} className="shrink-0" />
               <span className="text-sm font-medium">Настройки</span>
             </button>
-
-            {/* Subtle inner divider */}
             <div style={{ height: "1px", background: "rgba(255,255,255,0.05)", margin: "0 10px" }} />
-
-            {/* Theme toggle row */}
             <button
               onClick={toggle}
               className="w-full flex items-center gap-2.5 px-3 py-2.5 text-muted-foreground/70 hover:text-sidebar-foreground hover:bg-white/5 transition-all text-left"
