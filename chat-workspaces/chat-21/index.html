@@ -1,0 +1,592 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Арбитраж в Telegram - Зарабатывай от $1000/мес удаленно</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            scroll-behavior: smooth;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+        
+        @keyframes pulse-glow {
+            0%, 100% {
+                box-shadow: 0 0 20px rgba(59, 130, 246, 0.5), 0 0 40px rgba(59, 130, 246, 0.3);
+            }
+            50% {
+                box-shadow: 0 0 30px rgba(59, 130, 246, 0.8), 0 0 60px rgba(59, 130, 246, 0.5);
+            }
+        }
+        
+        @keyframes bounce-subtle {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-5px);
+            }
+        }
+        
+        .telegram-btn {
+            animation: pulse-glow 2s ease-in-out infinite;
+            transition: all 0.3s ease;
+        }
+        
+        .telegram-btn:hover {
+            animation: bounce-subtle 0.5s ease-in-out infinite;
+            transform: scale(1.05);
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+        
+        .accordion-content.active {
+            max-height: 500px;
+        }
+        
+        .accordion-icon {
+            transition: transform 0.3s ease;
+        }
+        
+        .accordion-icon.active {
+            transform: rotate(180deg);
+        }
+        
+        @media (max-width: 768px) {
+            .hero-title {
+                font-size: 2rem;
+            }
+            
+            .hero-subtitle {
+                font-size: 1.1rem;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    
+    <!-- Header -->
+    <header class="fixed w-full bg-white shadow-md z-50">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex justify-between items-center">
+                <div class="text-2xl font-bold gradient-text">TG ARBITRAGE</div>
+                <nav class="hidden md:flex space-x-6">
+                    <a href="#about" class="text-gray-700 hover:text-purple-600 transition">О курсе</a>
+                    <a href="#program" class="text-gray-700 hover:text-purple-600 transition">Программа</a>
+                    <a href="#author" class="text-gray-700 hover:text-purple-600 transition">Автор</a>
+                    <a href="#pricing" class="text-gray-700 hover:text-purple-600 transition">Тарифы</a>
+                </nav>
+                <a href="https://t.me/your_channel" target="_blank" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition">
+                    В Telegram
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="gradient-bg text-white pt-32 pb-20">
+        <div class="container mx-auto px-4">
+            <div class="max-w-4xl mx-auto text-center">
+                <h1 class="hero-title text-5xl md:text-6xl font-bold mb-6 leading-tight">
+                    Освой арбитраж трафика в Telegram и зарабатывай от <span class="text-yellow-300">$1000 в месяц</span> удаленно
+                </h1>
+                <p class="hero-subtitle text-xl md:text-2xl mb-8 text-gray-100">
+                    Пошаговая система перелива аудитории в Telegram-канал или бот через бесплатный лид-магнит. Даже если ты новичок.
+                </p>
+                <div class="flex flex-col sm:flex-row gap-4 justify-center mb-12">
+                    <a href="#pricing" class="bg-white text-purple-600 px-8 py-4 rounded-lg font-bold text-lg hover:bg-gray-100 transition transform hover:scale-105">
+                        💰 Купить курс
+                    </a>
+                    <a href="https://t.me/your_bot" target="_blank" class="telegram-btn bg-gradient-to-r from-blue-500 to-blue-600 text-white px-8 py-4 rounded-lg font-bold text-lg">
+                        📥 Забрать бесплатный гайд "5 связок для старта"
+                    </a>
+                </div>
+                <div class="bg-white/10 backdrop-blur-sm rounded-lg p-6 max-w-2xl mx-auto">
+                    <div class="flex items-center justify-center space-x-4">
+                        <div class="w-16 h-16 bg-white/20 rounded-lg flex items-center justify-center text-3xl">
+                            🎥
+                        </div>
+                        <div class="text-left">
+                            <p class="font-semibold">Смотри видео-презентацию</p>
+                            <p class="text-sm text-gray-200">3 минуты о том, как работает система</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Для кого курс -->
+    <section id="about" class="py-20 bg-white">
+        <div class="container mx-auto px-4">
+            <h2 class="text-4xl font-bold text-center mb-4 gradient-text">Для кого этот курс?</h2>
+            <p class="text-center text-gray-600 mb-12 text-lg">Если ты узнал себя хотя бы в одном пункте — тебе сюда</p>
+            
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="card-hover bg-gradient-to-br from-purple-50 to-blue-50 p-6 rounded-xl border border-purple-100">
+                    <div class="text-4xl mb-4">🚀</div>
+                    <h3 class="font-bold text-xl mb-3">Хочешь удаленный доход</h3>
+                    <p class="text-gray-700">Мечтаешь зарабатывать от $1000 в месяц, работая из любой точки мира через ноутбук</p>
+                </div>
+                
+                <div class="card-hover bg-gradient-to-br from-blue-50 to-cyan-50 p-6 rounded-xl border border-blue-100">
+                    <div class="text-4xl mb-4">💼</div>
+                    <h3 class="font-bold text-xl mb-3">Устал от работы на дядю</h3>
+                    <p class="text-gray-700">Хочешь построить свой онлайн-бизнес без начальников и графика 9-6</p>
+                </div>
+                
+                <div class="card-hover bg-gradient-to-br from-green-50 to-emerald-50 p-6 rounded-xl border border-green-100">
+                    <div class="text-4xl mb-4">📱</div>
+                    <h3 class="font-bold text-xl mb-3">Интересует Telegram</h3>
+                    <p class="text-gray-700">Видишь потенциал в Telegram, но не знаешь, как монетизировать аудиторию</p>
+                </div>
+                
+                <div class="card-hover bg-gradient-to-br from-yellow-50 to-orange-50 p-6 rounded-xl border border-yellow-100">
+                    <div class="text-4xl mb-4">🎯</div>
+                    <h3 class="font-bold text-xl mb-3">Нужна пошаговая система</h3>
+                    <p class="text-gray-700">Хочешь четкий план действий без воды и теории, который работает в 2024 году</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Программа курса -->
+    <section id="program" class="py-20 bg-gray-50">
+        <div class="container mx-auto px-4">
+            <h2 class="text-4xl font-bold text-center mb-4 gradient-text">Программа курса</h2>
+            <p class="text-center text-gray-600 mb-12 text-lg">8 модулей, которые превратят тебя из новичка в профи арбитража</p>
+            
+            <div class="max-w-3xl mx-auto space-y-4">
+                <div class="bg-white rounded-xl shadow-md overflow-hidden">
+                    <button class="accordion-btn w-full px-6 py-4 text-left flex justify-between items-center hover:bg-gray-50 transition">
+                        <span class="font-bold text-lg">Модуль 1: Основы арбитража трафика</span>
+                        <span class="accordion-icon text-2xl">▼</span>
+                    </button>
+                    <div class="accordion-content px-6">
+                        <ul class="pb-4 space-y-2 text-gray-700">
+                            <li>• Что такое арбитраж и как он работает в 2024</li>
+                            <li>• Основные модели монетизации в Telegram</li>
+                            <li>• Выбор ниши и анализ конкурентов</li>
+                            <li>• Расчет юнит-экономики и ROI</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-md overflow-hidden">
+                    <button class="accordion-btn w-full px-6 py-4 text-left flex justify-between items-center hover:bg-gray-50 transition">
+                        <span class="font-bold text-lg">Модуль 2: Создание лид-магнита</span>
+                        <span class="accordion-icon text-2xl">▼</span>
+                    </button>
+                    <div class="accordion-content px-6">
+                        <ul class="pb-4 space-y-2 text-gray-700">
+                            <li>• Какие лид-магниты работают в Telegram</li>
+                            <li>• Создание чек-листов, гайдов и шаблонов</li>
+                            <li>• Упаковка ценности за 1 день</li>
+                            <li>• Технические инструменты для создания</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-md overflow-hidden">
+                    <button class="accordion-btn w-full px-6 py-4 text-left flex justify-between items-center hover:bg-gray-50 transition">
+                        <span class="font-bold text-lg">Модуль 3: Настройка Telegram-канала/бота</span>
+                        <span class="accordion-icon text-2xl">▼</span>
+                    </button>
+                    <div class="accordion-content px-6">
+                        <ul class="pb-4 space-y-2 text-gray-700">
+                            <li>• Создание канала с нуля под арбитраж</li>
+                            <li>• Настройка бота для автоматизации</li>
+                            <li>• Интеграция с CRM и аналитикой</li>
+                            <li>• Контент-стратегия и воронка продаж</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-md overflow-hidden">
+                    <button class="accordion-btn w-full px-6 py-4 text-left flex justify-between items-center hover:bg-gray-50 transition">
+                        <span class="font-bold text-lg">Модуль 4: Источники трафика</span>
+                        <span class="accordion-icon text-2xl">▼</span>
+                    </button>
+                    <div class="accordion-content px-6">
+                        <ul class="pb-4 space-y-2 text-gray-700">
+                            <li>• Бесплатные методы привлечения аудитории</li>
+                            <li>• Платная реклама в Telegram</li>
+                            <li>• Трафик из других соцсетей (TikTok, Instagram, YouTube)</li>
+                            <li>• Партнерские программы и коллаборации</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-md overflow-hidden">
+                    <button class="accordion-btn w-full px-6 py-4 text-left flex justify-between items-center hover:bg-gray-50 transition">
+                        <span class="font-bold text-lg">Модуль 5: Копирайтинг и продающие тексты</span>
+                        <span class="accordion-icon text-2xl">▼</span>
+                    </button>
+                    <div class="accordion-content px-6">
+                        <ul class="pb-4 space-y-2 text-gray-700">
+                            <li>• Формулы продающих постов</li>
+                            <li>• Создание офферов, которые конвертят</li>
+                            <li>• Работа с возражениями</li>
+                            <li>• A/B тестирование текстов</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-md overflow-hidden">
+                    <button class="accordion-btn w-full px-6 py-4 text-left flex justify-between items-center hover:bg-gray-50 transition">
+                        <span class="font-bold text-lg">Модуль 6: Масштабирование и автоматизация</span>
+                        <span class="accordion-icon text-2xl">▼</span>
+                    </button>
+                    <div class="accordion-content px-6">
+                        <ul class="pb-4 space-y-2 text-gray-700">
+                            <li>• Делегирование рутины</li>
+                            <li>• Создание команды</li>
+                            <li>• Автоматизация через ботов и сервисы</li>
+                            <li>• Выход на доход $3000-5000/мес</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-md overflow-hidden">
+                    <button class="accordion-btn w-full px-6 py-4 text-left flex justify-between items-center hover:bg-gray-50 transition">
+                        <span class="font-bold text-lg">Модуль 7: Реальные кейсы и связки</span>
+                        <span class="accordion-icon text-2xl">▼</span>
+                    </button>
+                    <div class="accordion-content px-6">
+                        <ul class="pb-4 space-y-2 text-gray-700">
+                            <li>• Разбор 10+ рабочих связок 2024</li>
+                            <li>• Кейсы студентов с результатами</li>
+                            <li>• Ошибки, которые cost мне $10,000</li>
+                            <li>• Тренды и новые возможности</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-md overflow-hidden">
+                    <button class="accordion-btn w-full px-6 py-4 text-left flex justify-between items-center hover:bg-gray-50 transition">
+                        <span class="font-bold text-lg">Модуль 8: Запуск и первые деньги</span>
+                        <span class="accordion-icon text-2xl">▼</span>
+                    </button>
+                    <div class="accordion-content px-6">
+                        <ul class="pb-4 space-y-2 text-gray-700">
+                            <li>• Пошаговый план запуска за 7 дней</li>
+                            <li>• Первые 100 подписчиков</li>
+                            <li>• Первая продажа и масштабирование</li>
+                            <li>• Поддержка и обратная связь</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Автор -->
+    <section id="author" class="py-20 bg-white">
+        <div class="container mx-auto px-4">
+            <div class="max-w-4xl mx-auto">
+                <h2 class="text-4xl font-bold text-center mb-12 gradient-text">Об авторе курса</h2>
+                
+                <div class="flex flex-col md:flex-row items-center gap-8">
+                    <div class="w-48 h-48 bg-gradient-to-br from-purple-400 to-blue-500 rounded-full flex items-center justify-center text-6xl flex-shrink-0">
+                        👨‍💻
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="text-3xl font-bold mb-4">Александр Петров</h3>
+                        <p class="text-gray-700 mb-4 leading-relaxed">
+                            Арбитражник с 4-летним опытом. Запустил 50+ Telegram-каналов с общей аудиторией 500,000+ человек. 
+                            Мой личный доход от арбитража — $8,000-12,000 в месяц. Обучил 300+ студентов, 78% из которых вышли на доход от $1000 в первые 3 месяца.
+                        </p>
+                        <div class="flex flex-wrap gap-4 mb-6">
+                            <div class="bg-purple-50 px-4 py-2 rounded-lg">
+                                <span class="font-bold text-purple-600">500K+</span>
+                                <span class="text-gray-600 text-sm"> аудитории</span>
+                            </div>
+                            <div class="bg-blue-50 px-4 py-2 rounded-lg">
+                                <span class="font-bold text-blue-600">300+</span>
+                                <span class="text-gray-600 text-sm"> студентов</span>
+                            </div>
+                            <div class="bg-green-50 px-4 py-2 rounded-lg">
+                                <span class="font-bold text-green-600">4 года</span>
+                                <span class="text-gray-600 text-sm"> опыта</span>
+                            </div>
+                        </div>
+                        <a href="https://t.me/your_personal" target="_blank" class="inline-block bg-blue-500 text-white px-6 py-3 rounded-lg hover:bg-blue-600 transition">
+                            📱 Мой личный Telegram
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Тарифы -->
+    <section id="pricing" class="py-20 bg-gray-50">
+        <div class="container mx-auto px-4">
+            <h2 class="text-4xl font-bold text-center mb-4 gradient-text">Выбери свой тариф</h2>
+            <p class="text-center text-gray-600 mb-12 text-lg">Инвестиция, которая окупится в первый месяц</p>
+            
+            <div class="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+                <!-- Базовый -->
+                <div class="card-hover bg-white rounded-2xl shadow-lg p-8 border-2 border-gray-200">
+                    <h3 class="text-2xl font-bold mb-2">Базовый</h3>
+                    <p class="text-gray-600 mb-6">Для самостоятельного изучения</p>
+                    <div class="mb-6">
+                        <span class="text-5xl font-bold">$97</span>
+                        <span class="text-gray-500 line-through ml-2">$197</span>
+                    </div>
+                    <ul class="space-y-3 mb-8">
+                        <li class="flex items-start">
+                            <span class="text-green-500 mr-2">✓</span>
+                            <span>8 модулей видео-уроков</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-green-500 mr-2">✓</span>
+                            <span>Рабочие тетради и шаблоны</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-green-500 mr-2">✓</span>
+                            <span>Доступ к чату студентов</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-green-500 mr-2">✓</span>
+                            <span>Пожизненный доступ</span>
+                        </li>
+                        <li class="flex items-start text-gray-400">
+                            <span class="mr-2">✗</span>
+                            <span>Куратор и обратная связь</span>
+                        </li>
+                        <li class="flex items-start text-gray-400">
+                            <span class="mr-2">✗</span>
+                            <span>Личные консультации</span>
+                        </li>
+                    </ul>
+                    <a href="https://your-payment-link.com/basic" class="block text-center bg-gray-200 text-gray-800 px-6 py-3 rounded-lg font-bold hover:bg-gray-300 transition">
+                        Купить курс
+                    </a>
+                </div>
+                
+                <!-- Профи -->
+                <div class="card-hover bg-gradient-to-br from-purple-600 to-blue-600 rounded-2xl shadow-2xl p-8 border-4 border-yellow-400 transform scale-105 relative">
+                    <div class="absolute -top-4 left-1/2 transform -translate-x-1/2 bg-yellow-400 text-gray-800 px-4 py-1 rounded-full font-bold text-sm">
+                        ПОПУЛЯРНЫЙ
+                    </div>
+                    <h3 class="text-2xl font-bold mb-2 text-white">Профи</h3>
+                    <p class="text-purple-100 mb-6">С куратором и поддержкой</p>
+                    <div class="mb-6">
+                        <span class="text-5xl font-bold text-white">$297</span>
+                        <span class="text-purple-200 line-through ml-2">$497</span>
+                    </div>
+                    <ul class="space-y-3 mb-8 text-white">
+                        <li class="flex items-start">
+                            <span class="mr-2">✓</span>
+                            <span>Все из тарифа "Базовый"</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="mr-2">✓</span>
+                            <span>Личный куратор на 3 месяца</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="mr-2">✓</span>
+                            <span>Проверка домашних заданий</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="mr-2">✓</span>
+                            <span>Еженедельные групповые звонки</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="mr-2">✓</span>
+                            <span>Закрытое комьюнити VIP</span>
+                        </li>
+                        <li class="flex items-start text-purple-200">
+                            <span class="mr-2">✗</span>
+                            <span>Личные консультации</span>
+                        </li>
+                    </ul>
+                    <a href="https://your-payment-link.com/pro" class="block text-center bg-white text-purple-600 px-6 py-3 rounded-lg font-bold hover:bg-gray-100 transition">
+                        Купить курс
+                    </a>
+                </div>
+                
+                <!-- VIP -->
+                <div class="card-hover bg-white rounded-2xl shadow-lg p-8 border-2 border-gray-200">
+                    <h3 class="text-2xl font-bold mb-2">VIP</h3>
+                    <p class="text-gray-600 mb-6">Персональное сопровождение</p>
+                    <div class="mb-6">
+                        <span class="text-5xl font-bold">$797</span>
+                        <span class="text-gray-500 line-through ml-2">$1497</span>
+                    </div>
+                    <ul class="space-y-3 mb-8">
+                        <li class="flex items-start">
+                            <span class="text-green-500 mr-2">✓</span>
+                            <span>Все из тарифа "Профи"</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-green-500 mr-2">✓</span>
+                            <span>4 личные консультации со мной</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-green-500 mr-2">✓</span>
+                            <span>Индивидуальная стратегия</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-green-500 mr-2">✓</span>
+                            <span>Поддержка в Telegram 24/7</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-green-500 mr-2">✓</span>
+                            <span>Гарантия результата</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-green-500 mr-2">✓</span>
+                            <span>Доступ ко всем будущим обновлениям</span>
+                        </li>
+                    </ul>
+                    <a href="https://your-payment-link.com/vip" class="block text-center bg-gradient-to-r from-purple-600 to-blue-600 text-white px-6 py-3 rounded-lg font-bold hover:opacity-90 transition">
+                        Купить курс
+                    </a>
+                </div>
+            </div>
+            
+            <div class="text-center mt-12">
+                <p class="text-gray-600">💳 Безопасная оплата | 🔄 Возврат 14 дней | 📞 Поддержка 24/7</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Лидогенерация -->
+    <section class="py-20 gradient-bg">
+        <div class="container mx-auto px-4">
+            <div class="max-w-4xl mx-auto text-center text-white">
+                <h2 class="text-4xl md:text-5xl font-bold mb-6">
+                    🎁 Закрытое комьюнити в Telegram
+                </h2>
+                <p class="text-xl md:text-2xl mb-8 text-gray-100">
+                    Каждые три дня выкладываем бесплатные связки и реальные кейсы по арбитражу. Присоединяйся к 5000+ арбитражников!
+                </p>
+                <a href="https://t.me/your_community" target="_blank" class="telegram-btn inline-block bg-white text-purple-600 px-10 py-5 rounded-xl font-bold text-xl hover:bg-gray-100 transition">
+                    🚀 Подписаться на бесплатные кейсы
+                </a>
+                <p class="mt-6 text-gray-200">Бесплатно. Без спама. Только польза.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-12">
+        <div class="container mx-auto px-4">
+            <div class="grid md:grid-cols-3 gap-8 mb-8">
+                <div>
+                    <h3 class="text-2xl font-bold mb-4 gradient-text">TG ARBITRAGE</h3>
+                    <p class="text-gray-400">Обучающая платформа по арбитражу трафика в Telegram</p>
+                </div>
+                <div>
+                    <h4 class="font-bold mb-4">Навигация</h4>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><a href="#about" class="hover:text-white transition">О курсе</a></li>
+                        <li><a href="#program" class="hover:text-white transition">Программа</a></li>
+                        <li><a href="#author" class="hover:text-white transition">Автор</a></li>
+                        <li><a href="#pricing" class="hover:text-white transition">Тарифы</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-bold mb-4">Контакты</h4>
+                    <ul class="space-y-2 text-gray-400">
+                        <li>📧 info@tgarbitrage.com</li>
+                        <li>📱 <a href="https://t.me/your_channel" class="hover:text-white transition">@your_channel</a></li>
+                        <li>💬 <a href="https://t.me/your_support" class="hover:text-white transition">Поддержка</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="border-t border-gray-800 pt-8 text-center text-gray-500">
+                <p>&copy; 2024 TG ARBITRAGE. Все права защищены.</p>
+                <p class="mt-2 text-sm">Результаты могут отличаться. Мы не гарантируем конкретный доход.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Accordion functionality
+        const accordionBtns = document.querySelectorAll('.accordion-btn');
+        
+        accordionBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const content = btn.nextElementSibling;
+                const icon = btn.querySelector('.accordion-icon');
+                
+                // Close all other accordions
+                accordionBtns.forEach(otherBtn => {
+                    if (otherBtn !== btn) {
+                        const otherContent = otherBtn.nextElementSibling;
+                        const otherIcon = otherBtn.querySelector('.accordion-icon');
+                        otherContent.classList.remove('active');
+                        otherIcon.classList.remove('active');
+                    }
+                });
+                
+                // Toggle current accordion
+                content.classList.toggle('active');
+                icon.classList.toggle('active');
+            });
+        });
+
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+
+        // Add scroll animation for header
+        let lastScroll = 0;
+        const header = document.querySelector('header');
+        
+        window.addEventListener('scroll', () => {
+            const currentScroll = window.pageYOffset;
+            
+            if (currentScroll > 100) {
+                header.style.boxShadow = '0 4px 20px rgba(0,0,0,0.1)';
+            } else {
+                header.style.boxShadow = '0 1px 3px rgba(0,0,0,0.1)';
+            }
+            
+            lastScroll = currentScroll;
+        });
+    </script>
+</body>
+</html>

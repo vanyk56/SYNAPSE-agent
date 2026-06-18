@@ -1,0 +1,199 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Арбитраж трафика с нуля</title>
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+html {
+  scroll-behavior: smooth;
+}
+
+.glow-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.glow-btn::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(120deg, transparent, rgba(255,255,255,0.6), transparent);
+  transition: all 0.6s;
+}
+
+.glow-btn:hover::before {
+  left: 100%;
+}
+
+.telegram-pulse {
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(0,136,204,0.7); }
+  70% { box-shadow: 0 0 0 15px rgba(0,136,204,0); }
+  100% { box-shadow: 0 0 0 0 rgba(0,136,204,0); }
+}
+</style>
+</head>
+
+<body class="bg-gray-900 text-white">
+
+<!-- HEADER -->
+<header class="fixed w-full bg-gray-900/90 backdrop-blur z-50">
+  <div class="max-w-6xl mx-auto flex justify-between items-center p-4">
+    <div class="text-xl font-bold">TrafficPro</div>
+    <nav class="hidden md:flex gap-6">
+      <a href="#program" class="hover:text-blue-400">Программа</a>
+      <a href="#prices" class="hover:text-blue-400">Тарифы</a>
+      <a href="#author" class="hover:text-blue-400">Автор</a>
+    </nav>
+    <a href="https://t.me/your_channel" target="_blank" class="bg-blue-500 px-4 py-2 rounded-lg glow-btn telegram-pulse">
+      В Telegram
+    </a>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="pt-32 pb-20 text-center px-4">
+  <h1 class="text-4xl md:text-6xl font-bold mb-6">
+    Зарабатывай на арбитраже трафика<br>от $1000 в месяц уже через 30 дней
+  </h1>
+  <p class="text-lg md:text-xl text-gray-300 mb-8">
+    Без опыта, без команды и без больших вложений. Покажу пошагово, как лить трафик и зарабатывать через Telegram.
+  </p>
+
+  <div class="flex flex-col md:flex-row justify-center gap-4">
+    <a href="#prices" class="bg-green-500 px-6 py-3 rounded-lg text-lg glow-btn">
+      Купить курс
+    </a>
+    <a href="https://t.me/your_bot" target="_blank" class="bg-blue-500 px-6 py-3 rounded-lg text-lg glow-btn telegram-pulse">
+      Забрать чек-лист бесплатно
+    </a>
+  </div>
+
+  <div class="mt-12 text-gray-400">
+    [Здесь будет видео/скрин кейсов или интерфейса кабинета]
+  </div>
+</section>
+
+<!-- FOR WHO -->
+<section class="py-16 bg-gray-800 px-4">
+  <h2 class="text-3xl font-bold text-center mb-10">Кому подойдет этот курс?</h2>
+
+  <div class="max-w-6xl mx-auto grid md:grid-cols-4 gap-6">
+    <div class="bg-gray-700 p-6 rounded-xl">
+      <p>Ты хочешь зарабатывать онлайн, но не знаешь с чего начать</p>
+    </div>
+    <div class="bg-gray-700 p-6 rounded-xl">
+      <p>Пробовал арбитраж, но слил бюджет и не понял почему</p>
+    </div>
+    <div class="bg-gray-700 p-6 rounded-xl">
+      <p>Хочешь стабильный доход от $1000+ в месяц</p>
+    </div>
+    <div class="bg-gray-700 p-6 rounded-xl">
+      <p>Ищешь рабочую схему через Telegram без сложных воронок</p>
+    </div>
+  </div>
+</section>
+
+<!-- PROGRAM -->
+<section id="program" class="py-16 px-4">
+  <h2 class="text-3xl font-bold text-center mb-10">Программа курса</h2>
+
+  <div class="max-w-3xl mx-auto space-y-4">
+
+    <div class="bg-gray-800 p-4 rounded-lg cursor-pointer" onclick="toggle(this)">
+      <div class="font-bold">Модуль 1: Основы арбитража</div>
+      <div class="hidden mt-2 text-gray-300">Как работает рынок, связки, источники трафика</div>
+    </div>
+
+    <div class="bg-gray-800 p-4 rounded-lg cursor-pointer" onclick="toggle(this)">
+      <div class="font-bold">Модуль 2: Telegram-воронки</div>
+      <div class="hidden mt-2 text-gray-300">Как создавать каналы и ботов для перелива трафика</div>
+    </div>
+
+    <div class="bg-gray-800 p-4 rounded-lg cursor-pointer" onclick="toggle(this)">
+      <div class="font-bold">Модуль 3: Запуск рекламы</div>
+      <div class="hidden mt-2 text-gray-300">TikTok, FB, закупы — где брать трафик</div>
+    </div>
+
+    <div class="bg-gray-800 p-4 rounded-lg cursor-pointer" onclick="toggle(this)">
+      <div class="font-bold">Модуль 4: Масштабирование</div>
+      <div class="hidden mt-2 text-gray-300">Как выйти на $1000+ и масштабировать связки</div>
+    </div>
+
+  </div>
+</section>
+
+<!-- AUTHOR -->
+<section id="author" class="py-16 bg-gray-800 text-center px-4">
+  <h2 class="text-3xl font-bold mb-6">Автор курса</h2>
+  <p class="max-w-2xl mx-auto text-gray-300 mb-4">
+    Практик с опытом 4+ года в арбитраже. Более 500 000$ оборота в рекламе.
+    Работаю с Telegram и связками, которые реально дают прибыль.
+  </p>
+  <a href="https://t.me/your_profile" target="_blank" class="text-blue-400 underline">
+    Написать в Telegram
+  </a>
+</section>
+
+<!-- PRICES -->
+<section id="prices" class="py-16 px-4">
+  <h2 class="text-3xl font-bold text-center mb-10">Тарифы</h2>
+
+  <div class="max-w-5xl mx-auto grid md:grid-cols-3 gap-6">
+
+    <div class="bg-gray-800 p-6 rounded-xl text-center">
+      <h3 class="text-xl mb-4">Базовый</h3>
+      <p class="text-3xl mb-4">$99</p>
+      <p class="mb-6 text-gray-300">Доступ к курсу</p>
+      <button class="bg-green-500 px-6 py-2 rounded-lg glow-btn">Купить</button>
+    </div>
+
+    <div class="bg-gray-800 p-6 rounded-xl text-center border-2 border-blue-500">
+      <h3 class="text-xl mb-4">Профи</h3>
+      <p class="text-3xl mb-4">$199</p>
+      <p class="mb-6 text-gray-300">Курс + чат + поддержка</p>
+      <button class="bg-green-500 px-6 py-2 rounded-lg glow-btn">Купить</button>
+    </div>
+
+    <div class="bg-gray-800 p-6 rounded-xl text-center">
+      <h3 class="text-xl mb-4">VIP</h3>
+      <p class="text-3xl mb-4">$399</p>
+      <p class="mb-6 text-gray-300">Индивидуальная работа</p>
+      <button class="bg-green-500 px-6 py-2 rounded-lg glow-btn">Купить</button>
+    </div>
+
+  </div>
+</section>
+
+<!-- CTA TG -->
+<section class="py-16 bg-blue-600 text-center px-4">
+  <h2 class="text-3xl font-bold mb-4">
+    Закрытое комьюнити в Telegram
+  </h2>
+  <p class="mb-6">
+    Каждые 3 дня выкладываем рабочие связки и кейсы. Заходи бесплатно.
+  </p>
+  <a href="https://t.me/your_channel" target="_blank" class="bg-white text-black px-8 py-4 rounded-lg text-lg glow-btn telegram-pulse">
+    Перейти в Telegram
+  </a>
+</section>
+
+<script>
+function toggle(el) {
+  const content = el.querySelector("div:nth-child(2)");
+  content.classList.toggle("hidden");
+}
+</script>
+
+</body>
+</html>
