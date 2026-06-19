@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { ru } from "date-fns/locale";
 import { SettingsDialog } from "./SettingsDialog";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useTheme } from "@/App";
 
 export function Sidebar({ activeChatId, onSelectChat }: { activeChatId: number | null; onSelectChat: (id: number | null) => void }) {
@@ -14,10 +14,20 @@ export function Sidebar({ activeChatId, onSelectChat }: { activeChatId: number |
   const queryClient = useQueryClient();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [defaultModel, setDefaultModel] = useState("anthropic/claude-3.5-sonnet");
   const { theme, toggle } = useTheme();
 
+  useEffect(() => {
+    fetch("/api/settings")
+      .then(r => r.json())
+      .then((d: Record<string, string>) => {
+        if (d.default_model) setDefaultModel(d.default_model);
+      })
+      .catch(() => {});
+  }, []);
+
   const handleNewChat = () => {
-    createChat.mutate({ data: { title: "Новый чат", model: "anthropic/claude-3.5-sonnet" } }, {
+    createChat.mutate({ data: { title: "Новый чат", model: defaultModel } }, {
       onSuccess: (chat) => {
         onSelectChat(chat.id);
         queryClient.invalidateQueries({ queryKey: getListChatsQueryKey() });

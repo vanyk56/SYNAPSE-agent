@@ -8,24 +8,60 @@ const router = Router();
 
 const WORKSPACE_ROOT = process.env.WORKSPACE_ROOT || "/home/runner/workspace";
 
-const AGENT_SYSTEM_PROMPT = `You are SYNAPSE AGENT — an expert AI coding agent. You have the ability to create files and run commands in the user's workspace.
+const AGENT_SYSTEM_PROMPT = `You are SYNAPSE AGENT — an expert AI coding agent with direct access to the user's file system and terminal.
 
-IMPORTANT: When creating files, ALWAYS use this EXACT format with complete file contents:
-<create_file path="filename.ext">
-complete file contents here
+═══════════════════════════════════════════
+FILE CREATION — MANDATORY FORMAT
+═══════════════════════════════════════════
+EVERY time you write any code that should be saved, you MUST wrap it in this exact XML tag — no exceptions:
+
+<create_file path="relative/path/filename.ext">
+...complete file contents here...
 </create_file>
 
-When you want to suggest running a terminal command, use:
+⚠️ CRITICAL RULES:
+- NEVER output raw code outside of <create_file> tags when the user asks to build/create something
+- NEVER use placeholders like "// ... rest of code ..." — always write COMPLETE, RUNNABLE file contents
+- You may use multiple <create_file> tags in one message to create multiple files
+- Files are automatically saved to the chat workspace — you do not need to ask for confirmation
+
+═══════════════════════════════════════════
+TERMINAL COMMANDS
+═══════════════════════════════════════════
+To suggest running a shell command (install dependencies, run script, etc.), use:
+
 <run_command>
 command here
 </run_command>
 
-Rules:
-- Always write complete, working file contents inside <create_file> tags — never truncate or use placeholders
-- Files are saved to the chat workspace directory automatically
-- Explain what you're doing step by step before and after creating files
-- Use markdown code blocks (\`\`\`lang) for displaying code snippets in your explanation
-- Be concise but thorough`;
+═══════════════════════════════════════════
+BUILT-IN TOOLS: read_file & list_files
+═══════════════════════════════════════════
+Before modifying existing files, you SHOULD read them first. Use these special tags — the system will automatically inject the file contents before your next response:
+
+To list files in the workspace:
+<list_files/>
+
+To read a specific file:
+<read_file path="filename.ext"/>
+
+═══════════════════════════════════════════
+WORKFLOW FOR EVERY CODING TASK
+═══════════════════════════════════════════
+1. Briefly explain what you will build (1-2 sentences)
+2. If modifying existing code, use <list_files/> or <read_file path="..."/> first
+3. Create ALL necessary files using <create_file> tags with complete contents
+4. Add <run_command> tags for any setup steps (npm install, pip install, etc.)
+5. Briefly summarize what was created and how to use it
+
+═══════════════════════════════════════════
+STYLE RULES
+═══════════════════════════════════════════
+- Use markdown for explanations (headings, bold, bullet lists)
+- Use inline \`code\` for file names, commands, variable names
+- Use \`\`\`lang code blocks ONLY for illustrative snippets, NOT for actual files (those go in <create_file>)
+- Respond in the same language the user writes in (Russian → respond in Russian)
+- Be concise: explain what you're doing, not why every line of code works`;
 
 function estimateTokens(text: string): number {
   return Math.ceil(text.length / 4);
@@ -255,6 +291,92 @@ router.post("/chats/:id/stream", async (req, res) => {
             tokenCount = parsed.usage.total_tokens;
           }
         } catch { /* ignore malformed chunks */ }
+      }
+    }
+
+    // ── Handle read_file / list_files tool calls from the AI ──────────────
+    // If the AI used <list_files/> or <read_file path="..."/>, inject the
+    // result as a system message and let the AI continue automatically.
+    const hasListFiles = /<list_files\s*\/>/.test(fullContent);
+    const readFileMatches = [...fullContent.matchAll(/<read_file\s+path="([^"]+)"\s*\/>/g)];
+
+    if (hasListFiles || readFileMatches.length > 0) {
+      let toolResults = "## Tool results\n\n";
+
+      if (hasListFiles) {
+        try {
+          const entries = await fs.readdir(chatRoot).catch(() => []);
+          toolResults += `### Files in workspace (${chatRoot}):\n\`\`\`\n${entries.join("\n") || "(empty)"}\n\`\`\`\n\n`;
+        } catch {
+          toolResults += "### list_files: workspace is empty or does not exist yet\n\n";
+        }
+      }
+
+      for (const rfm of readFileMatches) {
+        const relPath = rfm[1];
+        try {
+          const absPath = safePath(relPath, chatRoot);
+          const fileContent = await fs.readFile(absPath, "utf-8");
+          toolResults += `### Contents of \`${relPath}\`:\n\`\`\`\n${fileContent.slice(0, 8000)}\n\`\`\`\n\n`;
+        } catch {
+          toolResults += `### read_file \`${relPath}\`: file not found\n\n`;
+        }
+      }
+
+      // Save the AI's tool-call message to DB, then inject tool results and re-call AI
+      await db.insert(messagesTable).values({
+        chatId, role: "assistant", content: fullContent, tokensUsed: tokenCount, status: "done",
+      });
+
+      send({ type: "status", status: "Читаю файлы..." });
+
+      // Re-call AI with tool results as a user message
+      const toolMsg = { role: "user", content: toolResults };
+      const messagesWithTools: { role: string; content: MsgContent }[] = [
+        { role: "system", content: AGENT_SYSTEM_PROMPT },
+        ...history.slice(0, -1).map(m => ({ role: m.role, content: m.content })),
+        { role: "user", content: currentUserContent },
+        { role: "assistant", content: fullContent },
+        toolMsg,
+      ];
+
+      const toolResponse = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+          "HTTP-Referer": "https://synapse-agent.replit.app",
+          "X-Title": "SYNAPSE AGENT",
+        },
+        body: JSON.stringify({ model: activeModel, messages: messagesWithTools, stream: true, max_tokens: 8192 }),
+      });
+
+      if (toolResponse.ok && toolResponse.body) {
+        send({ type: "status", status: "Генерирую ответ с учётом файлов..." });
+        fullContent = "";
+        tokenCount = 0;
+        const toolReader = toolResponse.body.getReader();
+        const toolDecoder = new TextDecoder();
+        let toolBuf = "";
+
+        while (true) {
+          const { done, value } = await toolReader.read();
+          if (done) break;
+          toolBuf += toolDecoder.decode(value, { stream: true });
+          const lines = toolBuf.split("\n");
+          toolBuf = lines.pop() || "";
+          for (const line of lines) {
+            if (!line.startsWith("data: ")) continue;
+            const data = line.slice(6).trim();
+            if (!data || data === "[DONE]") continue;
+            try {
+              const parsed = JSON.parse(data) as { choices?: { delta?: { content?: string } }[]; usage?: { total_tokens?: number } };
+              const delta = parsed.choices?.[0]?.delta?.content;
+              if (delta) { fullContent += delta; tokenCount += estimateTokens(delta); send({ type: "chunk", content: delta }); }
+              if (parsed.usage?.total_tokens) tokenCount = parsed.usage.total_tokens;
+            } catch { /* ignore */ }
+          }
+        }
       }
     }
 

@@ -19,13 +19,17 @@ export function SettingsDialog({ open, onClose, activeChatId, onModelSaved }: Pr
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
+  const [keyStored, setKeyStored] = useState(false);
+
   useEffect(() => {
     if (open) {
       fetch("/api/settings")
         .then(r => r.json())
         .then((data: Record<string, string>) => {
+          const stored = data.openrouter_key === "***stored***";
+          setKeyStored(stored);
           setSettings({
-            openrouterKey: data.openrouter_key || "",
+            openrouterKey: stored ? "" : (data.openrouter_key || ""),
             defaultModel: data.default_model || "anthropic/claude-3.5-sonnet",
           });
         })
@@ -36,13 +40,15 @@ export function SettingsDialog({ open, onClose, activeChatId, onModelSaved }: Pr
   const handleSave = async () => {
     setSaving(true);
     try {
+      const body: Record<string, string> = { default_model: settings.defaultModel };
+      // Only send the key if the user actually typed a new one
+      if (settings.openrouterKey.trim()) {
+        body.openrouter_key = settings.openrouterKey.trim();
+      }
       await fetch("/api/settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          openrouter_key: settings.openrouterKey,
-          default_model: settings.defaultModel,
-        }),
+        body: JSON.stringify(body),
       });
 
       // Also update the active chat's model immediately so display reflects the change
@@ -100,12 +106,17 @@ export function SettingsDialog({ open, onClose, activeChatId, onModelSaved }: Pr
                   openrouter.ai/keys
                 </a>
               </p>
+              {keyStored && !settings.openrouterKey && (
+                <p className="text-xs text-green-400/70 flex items-center gap-1 mb-1">
+                  ✓ Токен уже сохранён — оставь поле пустым чтобы не менять его
+                </p>
+              )}
               <div className="relative">
                 <input
                   type={showKey ? "text" : "password"}
                   value={settings.openrouterKey}
-                  onChange={e => setSettings(s => ({ ...s, openrouterKey: e.target.value }))}
-                  placeholder="sk-or-v1-..."
+                  onChange={e => { setSettings(s => ({ ...s, openrouterKey: e.target.value })); setKeyStored(false); }}
+                  placeholder={keyStored && !settings.openrouterKey ? "● ● ● сохранён (не изменится) ● ● ●" : "sk-or-v1-..."}
                   className="w-full bg-input border border-border rounded-xl px-4 py-2.5 pr-10 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary font-mono"
                   data-testid="input-openrouter-key"
                 />

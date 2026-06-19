@@ -124,9 +124,18 @@ function CommandConfirmBadge({
 
 /* ─────────────── File action badge ─────────────── */
 function FileActionBadge({ label }: { label: string }) {
+  if (label === "__streaming__") {
+    return (
+      <div className="inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1.5 rounded-xl font-sans my-1 border"
+        style={{ background: "rgba(59,130,246,0.08)", borderColor: "rgba(59,130,246,0.2)", color: "rgba(147,197,253,0.8)" }}>
+        <Loader2 size={10} className="animate-spin shrink-0" />
+        Записываю файл...
+      </div>
+    );
+  }
   return (
-    <div className="inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-xl font-mono my-1 border bg-accent/10 border-accent/20 text-accent">
-      <FileCode size={10} /> {label}
+    <div className="inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1.5 rounded-xl font-mono my-1 border bg-accent/10 border-accent/20 text-accent">
+      <FileCode size={10} className="shrink-0" /> {label}
     </div>
   );
 }
@@ -143,14 +152,24 @@ function parseContent(content: string): ContentPart[] {
   const actions: ContentPart[] = [];
   let remaining = content;
 
+  // Replace complete <create_file> blocks with placeholders
   remaining = remaining.replace(/<create_file\s+path="([^"]+)">([\s\S]*?)<\/create_file>/g, (_, p, body) => {
     actions.push({ type: "file", content: body, label: p });
     return `\n__ACT_${actions.length - 1}__\n`;
   });
+  // Replace complete <run_command> blocks with placeholders
   remaining = remaining.replace(/<run_command>([\s\S]*?)<\/run_command>/g, (_, cmd) => {
     actions.push({ type: "cmd", content: cmd.trim(), label: cmd.trim() });
     return `\n__ACT_${actions.length - 1}__\n`;
   });
+
+  // Hide partial/unclosed tags that appear during streaming
+  // (e.g. <create_file path="foo.py"> ...code streaming... without closing tag yet)
+  remaining = remaining.replace(/<create_file\s[^>]*>[\s\S]*$/, "\n__WRITING_FILE__\n");
+  remaining = remaining.replace(/<run_command>[\s\S]*$/, "\n__WRITING_CMD__\n");
+  // Also strip self-closing tool tags (read_file, list_files) — server handles these, don't show to user
+  remaining = remaining.replace(/<list_files\s*\/>/g, "");
+  remaining = remaining.replace(/<read_file\s+path="[^"]*"\s*\/>/g, "");
 
   const result: ContentPart[] = [];
   const re = /```(\w*)\n?([\s\S]*?)```/g;
@@ -165,12 +184,15 @@ function parseContent(content: string): ContentPart[] {
 }
 
 function splitPlaceholders(text: string, actions: ContentPart[]): ContentPart[] {
-  const re = /__ACT_(\d+)__/g;
+  // Also handle streaming-in-progress placeholders
+  const re = /__ACT_(\d+)__|__WRITING_FILE__|__WRITING_CMD__/g;
   const segs: ContentPart[] = [];
   let last = 0; let m;
   while ((m = re.exec(text)) !== null) {
     if (m.index > last) segs.push({ type: "text", content: text.slice(last, m.index) });
-    segs.push(actions[parseInt(m[1])]);
+    if (m[0] === "__WRITING_FILE__") segs.push({ type: "file", content: "", label: "__streaming__" });
+    else if (m[0] === "__WRITING_CMD__") segs.push({ type: "cmd", content: "__streaming__", label: "__streaming__" });
+    else segs.push(actions[parseInt(m[1])]);
     last = m.index + m[0].length;
   }
   if (last < text.length) segs.push({ type: "text", content: text.slice(last) });
@@ -421,7 +443,7 @@ export function ChatArea({ chatId, onFilesCreated }: { chatId: number | null; on
           const msgCmds = cmdStates.get(msg.id);
           return (
             <div key={msg.id} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
-              <div className={`max-w-[82%] rounded-2xl px-4 py-3 ${
+              <div className={`max-w-[82%] min-w-0 overflow-hidden rounded-2xl px-4 py-3 ${
                 msg.role === "user"
                   ? "bg-primary/12 border border-primary/15 text-foreground"
                   : "bg-black/18 border border-white/6 backdrop-blur-sm border-l-2 border-l-accent/50"
@@ -447,7 +469,7 @@ export function ChatArea({ chatId, onFilesCreated }: { chatId: number | null; on
         {/* Streaming message */}
         {isStreaming && (
           <div className="flex justify-start">
-            <div className="max-w-[82%] rounded-2xl px-4 py-3 bg-black/18 border border-white/6 backdrop-blur-sm border-l-2 border-l-accent/50">
+            <div className="max-w-[82%] min-w-0 overflow-hidden rounded-2xl px-4 py-3 bg-black/18 border border-white/6 backdrop-blur-sm border-l-2 border-l-accent/50">
               {streamContent
                 ? <MessageContent content={streamContent} />
                 : (
