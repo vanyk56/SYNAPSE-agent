@@ -142,12 +142,22 @@ function FileActionBadge({ label }: { label: string }) {
 }
 
 /* ─────────────── Tool-call badge ─────────────── */
-type ToolKind = "list_files" | "read_file" | "web_search" | "fetch_url";
+type ToolKind =
+  | "list_files" | "read_file" | "web_search" | "fetch_url"
+  | "view_outline" | "grep_search" | "manage_env_vars" | "scan_secrets"
+  | "git_commit_and_push" | "create_pull_request";
+
 const TOOL_META: Record<ToolKind, { icon: React.ElementType; label: string; color: string; border: string; textColor: string }> = {
-  list_files: { icon: FolderOpen, label: "list_files", color: "rgba(250,173,20,0.08)", border: "rgba(250,173,20,0.2)", textColor: "rgba(253,213,119,0.9)" },
-  read_file:  { icon: File,       label: "read_file",  color: "rgba(59,130,246,0.08)", border: "rgba(59,130,246,0.2)", textColor: "rgba(147,197,253,0.9)" },
-  web_search: { icon: Search,     label: "web_search", color: "rgba(52,211,153,0.08)", border: "rgba(52,211,153,0.2)", textColor: "rgba(110,231,183,0.9)" },
-  fetch_url:  { icon: Globe,      label: "fetch_url",  color: "rgba(167,139,250,0.08)", border: "rgba(167,139,250,0.2)", textColor: "rgba(196,181,253,0.9)" },
+  list_files:          { icon: FolderOpen, label: "list_files",          color: "rgba(250,173,20,0.08)",  border: "rgba(250,173,20,0.2)",  textColor: "rgba(253,213,119,0.9)" },
+  read_file:           { icon: File,       label: "read_file",           color: "rgba(59,130,246,0.08)",  border: "rgba(59,130,246,0.2)",  textColor: "rgba(147,197,253,0.9)" },
+  web_search:          { icon: Search,     label: "web_search",          color: "rgba(52,211,153,0.08)",  border: "rgba(52,211,153,0.2)",  textColor: "rgba(110,231,183,0.9)" },
+  fetch_url:           { icon: Globe,      label: "fetch_url",           color: "rgba(167,139,250,0.08)", border: "rgba(167,139,250,0.2)", textColor: "rgba(196,181,253,0.9)" },
+  view_outline:        { icon: FileCode,   label: "view_outline",        color: "rgba(251,113,133,0.08)", border: "rgba(251,113,133,0.2)", textColor: "rgba(253,164,175,0.9)" },
+  grep_search:         { icon: Search,     label: "grep_search",         color: "rgba(45,212,191,0.08)",  border: "rgba(45,212,191,0.2)",  textColor: "rgba(94,234,212,0.9)" },
+  manage_env_vars:     { icon: File,       label: "manage_env_vars",     color: "rgba(249,115,22,0.08)",  border: "rgba(249,115,22,0.2)",  textColor: "rgba(253,186,116,0.9)" },
+  scan_secrets:        { icon: CheckCircle2, label: "scan_secrets",      color: "rgba(239,68,68,0.08)",   border: "rgba(239,68,68,0.2)",   textColor: "rgba(252,165,165,0.9)" },
+  git_commit_and_push: { icon: Zap,        label: "git_commit_and_push", color: "rgba(99,102,241,0.08)",  border: "rgba(99,102,241,0.2)",  textColor: "rgba(165,180,252,0.9)" },
+  create_pull_request: { icon: Zap,        label: "create_pull_request", color: "rgba(99,102,241,0.08)",  border: "rgba(99,102,241,0.2)",  textColor: "rgba(165,180,252,0.9)" },
 };
 
 function ToolCallBadge({ kind, content }: { kind: ToolKind; content: string }) {
@@ -202,6 +212,32 @@ function parseContent(content: string): ContentPart[] {
   });
   remaining = remaining.replace(/<fetch_url\s+url="([^"]+)"\s*\/>/g, (_, u) => {
     actions.push({ type: "toolcall", content: u, toolKind: "fetch_url" });
+    return `\n__ACT_${actions.length - 1}__\n`;
+  });
+
+  // New tools — self-closing
+  remaining = remaining.replace(/<view_outline\s+path="([^"]+)"\s*\/>/g, (_, p) => {
+    actions.push({ type: "toolcall", content: p, toolKind: "view_outline" });
+    return `\n__ACT_${actions.length - 1}__\n`;
+  });
+  remaining = remaining.replace(/<grep_search\s+pattern="([^"]+)"[^/]*\/>/g, (_, p) => {
+    actions.push({ type: "toolcall", content: p, toolKind: "grep_search" });
+    return `\n__ACT_${actions.length - 1}__\n`;
+  });
+  remaining = remaining.replace(/<manage_env_vars\s+action="([^"]+)"[^/]*\/>/g, (_, a) => {
+    actions.push({ type: "toolcall", content: a, toolKind: "manage_env_vars" });
+    return `\n__ACT_${actions.length - 1}__\n`;
+  });
+  remaining = remaining.replace(/<scan_secrets\s*\/>/g, () => {
+    actions.push({ type: "toolcall", content: "workspace", toolKind: "scan_secrets" });
+    return `\n__ACT_${actions.length - 1}__\n`;
+  });
+  remaining = remaining.replace(/<git_commit_and_push\s+branch="([^"]+)"[^/]*\/>/g, (_, b) => {
+    actions.push({ type: "toolcall", content: b, toolKind: "git_commit_and_push" });
+    return `\n__ACT_${actions.length - 1}__\n`;
+  });
+  remaining = remaining.replace(/<create_pull_request\s+title="([^"]+)"[^/]*\/>/g, (_, t) => {
+    actions.push({ type: "toolcall", content: t, toolKind: "create_pull_request" });
     return `\n__ACT_${actions.length - 1}__\n`;
   });
 
