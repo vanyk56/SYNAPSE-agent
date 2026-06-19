@@ -11,7 +11,8 @@ import { getListChatsQueryKey } from "@workspace/api-client-react";
 import { useStreamChat } from "@/hooks/use-stream-chat";
 import {
   Send, Paperclip, Copy, Check, Loader2, Zap,
-  FileCode, Terminal, Play, ChevronDown, CheckCircle2, X
+  FileCode, Terminal, Play, ChevronDown, CheckCircle2, X,
+  FolderOpen, Search, Globe, File
 } from "lucide-react";
 
 /* ─────────────── Octopus animation ─────────────── */
@@ -140,36 +141,73 @@ function FileActionBadge({ label }: { label: string }) {
   );
 }
 
+/* ─────────────── Tool-call badge ─────────────── */
+type ToolKind = "list_files" | "read_file" | "web_search" | "fetch_url";
+const TOOL_META: Record<ToolKind, { icon: React.ElementType; label: string; color: string; border: string; textColor: string }> = {
+  list_files: { icon: FolderOpen, label: "list_files", color: "rgba(250,173,20,0.08)", border: "rgba(250,173,20,0.2)", textColor: "rgba(253,213,119,0.9)" },
+  read_file:  { icon: File,       label: "read_file",  color: "rgba(59,130,246,0.08)", border: "rgba(59,130,246,0.2)", textColor: "rgba(147,197,253,0.9)" },
+  web_search: { icon: Search,     label: "web_search", color: "rgba(52,211,153,0.08)", border: "rgba(52,211,153,0.2)", textColor: "rgba(110,231,183,0.9)" },
+  fetch_url:  { icon: Globe,      label: "fetch_url",  color: "rgba(167,139,250,0.08)", border: "rgba(167,139,250,0.2)", textColor: "rgba(196,181,253,0.9)" },
+};
+
+function ToolCallBadge({ kind, content }: { kind: ToolKind; content: string }) {
+  const meta = TOOL_META[kind];
+  const Icon = meta.icon;
+  const short = content.length > 48 ? content.slice(0, 48) + "…" : content;
+  return (
+    <div className="inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1.5 rounded-xl font-mono my-1 border"
+      style={{ background: meta.color, borderColor: meta.border, color: meta.textColor }}>
+      <Icon size={10} className="shrink-0" />
+      <span className="opacity-60">{meta.label}</span>
+      <span className="opacity-80">({short})</span>
+    </div>
+  );
+}
+
 /* ─────────────── Message renderer ─────────────── */
 interface ContentPart {
-  type: "text" | "code" | "file" | "cmd";
+  type: "text" | "code" | "file" | "cmd" | "toolcall";
   content: string;
   lang?: string;
   label?: string;
+  toolKind?: ToolKind;
 }
 
 function parseContent(content: string): ContentPart[] {
   const actions: ContentPart[] = [];
   let remaining = content;
 
-  // Replace complete <create_file> blocks with placeholders
+  // Complete <create_file> blocks → file badge
   remaining = remaining.replace(/<create_file\s+path="([^"]+)">([\s\S]*?)<\/create_file>/g, (_, p, body) => {
     actions.push({ type: "file", content: body, label: p });
     return `\n__ACT_${actions.length - 1}__\n`;
   });
-  // Replace complete <run_command> blocks with placeholders
+  // Complete <run_command> blocks → cmd badge
   remaining = remaining.replace(/<run_command>([\s\S]*?)<\/run_command>/g, (_, cmd) => {
     actions.push({ type: "cmd", content: cmd.trim(), label: cmd.trim() });
     return `\n__ACT_${actions.length - 1}__\n`;
   });
+  // Self-closing tool-call tags → toolcall badge (server executes these)
+  remaining = remaining.replace(/<list_files(?:\s+path="([^"]*)")?\s*\/>/g, (_, p) => {
+    actions.push({ type: "toolcall", content: p || "workspace", toolKind: "list_files" });
+    return `\n__ACT_${actions.length - 1}__\n`;
+  });
+  remaining = remaining.replace(/<read_file\s+path="([^"]+)"\s*\/>/g, (_, p) => {
+    actions.push({ type: "toolcall", content: p, toolKind: "read_file" });
+    return `\n__ACT_${actions.length - 1}__\n`;
+  });
+  remaining = remaining.replace(/<web_search\s+query="([^"]+)"\s*\/>/g, (_, q) => {
+    actions.push({ type: "toolcall", content: q, toolKind: "web_search" });
+    return `\n__ACT_${actions.length - 1}__\n`;
+  });
+  remaining = remaining.replace(/<fetch_url\s+url="([^"]+)"\s*\/>/g, (_, u) => {
+    actions.push({ type: "toolcall", content: u, toolKind: "fetch_url" });
+    return `\n__ACT_${actions.length - 1}__\n`;
+  });
 
-  // Hide partial/unclosed tags that appear during streaming
-  // (e.g. <create_file path="foo.py"> ...code streaming... without closing tag yet)
+  // Partial/unclosed tags during streaming → animated indicators
   remaining = remaining.replace(/<create_file\s[^>]*>[\s\S]*$/, "\n__WRITING_FILE__\n");
   remaining = remaining.replace(/<run_command>[\s\S]*$/, "\n__WRITING_CMD__\n");
-  // Also strip self-closing tool tags (read_file, list_files) — server handles these, don't show to user
-  remaining = remaining.replace(/<list_files\s*\/>/g, "");
-  remaining = remaining.replace(/<read_file\s+path="[^"]*"\s*\/>/g, "");
 
   const result: ContentPart[] = [];
   const re = /```(\w*)\n?([\s\S]*?)```/g;
@@ -184,7 +222,6 @@ function parseContent(content: string): ContentPart[] {
 }
 
 function splitPlaceholders(text: string, actions: ContentPart[]): ContentPart[] {
-  // Also handle streaming-in-progress placeholders
   const re = /__ACT_(\d+)__|__WRITING_FILE__|__WRITING_CMD__/g;
   const segs: ContentPart[] = [];
   let last = 0; let m;
@@ -308,6 +345,9 @@ function MessageContent({
       {parts.map((p, i) => {
         if (p.type === "code") return <CodeBlock key={i} code={p.content} lang={p.lang} />;
         if (p.type === "file") return <FileActionBadge key={i} label={p.label || p.content} />;
+        if (p.type === "toolcall" && p.toolKind) {
+          return <ToolCallBadge key={i} kind={p.toolKind} content={p.content} />;
+        }
         if (p.type === "cmd" && chatId && pendingCmds && onCmdStateChange) {
           const rc = pendingCmds.get(p.content) || { cmd: p.content, state: "pending" as CmdState };
           return (
@@ -316,9 +356,11 @@ function MessageContent({
           );
         }
         if (p.type === "cmd") {
+          const isStreaming = p.content === "__streaming__";
           return (
-            <div key={i} className="inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-xl font-mono my-1 border bg-primary/10 border-primary/20 text-primary">
-              <Terminal size={10} /> {p.label}
+            <div key={i} className="inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1.5 rounded-xl font-mono my-1 border bg-primary/10 border-primary/20 text-primary">
+              {isStreaming ? <Loader2 size={10} className="animate-spin shrink-0" /> : <Terminal size={10} />}
+              {isStreaming ? "Подготавливаю команду..." : p.label}
             </div>
           );
         }
