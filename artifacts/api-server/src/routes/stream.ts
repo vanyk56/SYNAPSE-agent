@@ -63,7 +63,55 @@ TOOL 6: FETCH URL
 <fetch_url url="https://docs.python.org/3/library/os.html"/>
 
 ═══════════════════════════════════════════
-TOOL 7: VIEW OUTLINE (code navigation)
+TOOL 7: RUN TESTS
+═══════════════════════════════════════════
+<run_tests framework="pytest"/>
+<run_tests framework="npm"/>
+<run_tests command="python -m pytest tests/ -v"/>
+
+After tests fail, analyze the output and fix the failing code automatically.
+
+═══════════════════════════════════════════
+TOOL 8: DIFF FILE (see changes)
+═══════════════════════════════════════════
+<diff_file path="main.py"/>
+<diff_file path="."/>
+
+═══════════════════════════════════════════
+TOOL 9: LINT FILE (code quality)
+═══════════════════════════════════════════
+<lint_file path="main.py"/>
+<lint_file path="src/index.ts"/>
+
+═══════════════════════════════════════════
+TOOL 10: INSTALL PACKAGE (auto)
+═══════════════════════════════════════════
+<install_package name="flask" manager="pip"/>
+<install_package name="express" manager="npm"/>
+<install_package name="requests" manager="pip"/>
+
+manager: pip, pip3, npm, yarn, pnpm
+
+═══════════════════════════════════════════
+TOOL 11: CHECK DEPENDENCIES
+═══════════════════════════════════════════
+<check_dependencies/>
+<check_dependencies file="requirements.txt"/>
+<check_dependencies file="package.json"/>
+
+═══════════════════════════════════════════
+TOOL 12: AUDIT DEPENDENCIES (security)
+═══════════════════════════════════════════
+<audit_dependencies manager="npm"/>
+<audit_dependencies manager="pip"/>
+
+═══════════════════════════════════════════
+TOOL 13: CHECK PORT
+═══════════════════════════════════════════
+<check_port number="8080"/>
+
+═══════════════════════════════════════════
+TOOL 14: VIEW OUTLINE (code navigation)
 ═══════════════════════════════════════════
 See all functions/classes in a file without reading the full content:
 <view_outline path="main.py"/>
@@ -492,6 +540,137 @@ async function createPullRequest(
   return `✅ Pull Request #${pr.number} создан!\n🔗 ${pr.html_url}`;
 }
 
+/* ── run_tests ──────────────────────────────────────────────────────── */
+async function runTests(command: string, chatRoot: string): Promise<string> {
+  await fs.mkdir(chatRoot, { recursive: true });
+  try {
+    const { stdout, stderr } = await execAsync(command, { cwd: chatRoot, timeout: 120000 });
+    const output = (stdout + stderr).slice(0, 4000);
+    return `✅ Тесты прошли\n\`\`\`\n${output || "(нет вывода)"}\n\`\`\``;
+  } catch (e: unknown) {
+    const err = e as { stdout?: string; stderr?: string; message?: string };
+    const output = ((err.stdout || "") + (err.stderr || "") || err.message || String(e)).slice(0, 4000);
+    return `❌ Тесты упали\n\`\`\`\n${output}\n\`\`\``;
+  }
+}
+
+/* ── diff_file ───────────────────────────────────────────────────────── */
+async function diffFile(filePath: string, chatRoot: string): Promise<string> {
+  try {
+    const absPath = filePath === "." ? chatRoot : safePath(filePath, chatRoot);
+    const relPath = path.relative(chatRoot, absPath);
+    await fs.access(path.join(chatRoot, ".git"));
+    const { stdout } = await execAsync(`git diff HEAD -- "${relPath}"`, { cwd: chatRoot, timeout: 10000 });
+    if (!stdout.trim()) return `(Нет изменений в \`${filePath}\` относительно HEAD)`;
+    return `\`\`\`diff\n${stdout.slice(0, 8000)}\n\`\`\``;
+  } catch {
+    try {
+      // Try git status if no diff
+      const { stdout } = await execAsync("git status --short", { cwd: chatRoot, timeout: 5000 });
+      return stdout.trim() ? `\`\`\`\n${stdout}\n\`\`\`` : `(Репозиторий чистый — нет изменений)`;
+    } catch {
+      return `⚠️ git не инициализирован в рабочей директории. Используй <git_commit_and_push> для инициализации.`;
+    }
+  }
+}
+
+/* ── lint_file ───────────────────────────────────────────────────────── */
+async function lintFile(filePath: string, chatRoot: string): Promise<string> {
+  const absPath = safePath(filePath, chatRoot);
+  const ext = path.extname(filePath).slice(1).toLowerCase();
+  let cmd: string;
+  if (ext === "py") {
+    cmd = `python -m ruff check "${absPath}" --output-format text 2>&1 || python -m flake8 "${absPath}" 2>&1`;
+  } else if (["js","ts","jsx","tsx","mjs","cjs"].includes(ext)) {
+    cmd = `npx eslint "${absPath}" --format compact 2>&1`;
+  } else {
+    return `⚠️ Линтер не поддерживает файлы .${ext || "(без расширения)"}`;
+  }
+  try {
+    const { stdout, stderr } = await execAsync(cmd, { cwd: chatRoot, timeout: 30000, shell: true });
+    const output = (stdout + stderr).trim();
+    if (!output) return `✅ Ошибок не найдено в \`${filePath}\``;
+    return `\`\`\`\n${output.slice(0, 4000)}\n\`\`\``;
+  } catch (e: unknown) {
+    const err = e as { stdout?: string; stderr?: string };
+    const out = ((err.stdout || "") + (err.stderr || "")).trim();
+    return out ? `\`\`\`\n${out.slice(0, 4000)}\n\`\`\`` : `⚠️ Линтер не найден. Установи: \`pip install ruff\` (Python) или \`npm install -g eslint\` (JS/TS)`;
+  }
+}
+
+/* ── install_package ─────────────────────────────────────────────────── */
+async function installPackage(name: string, manager: string, chatRoot: string): Promise<string> {
+  await fs.mkdir(chatRoot, { recursive: true });
+  const cmds: Record<string, string> = {
+    pip: `pip install ${name}`, pip3: `pip3 install ${name}`,
+    npm: `npm install ${name}`, yarn: `yarn add ${name}`, pnpm: `pnpm add ${name}`,
+  };
+  const cmd = cmds[manager.toLowerCase()];
+  if (!cmd) return `⚠️ Неизвестный менеджер пакетов: ${manager}. Используй: pip, npm, yarn, pnpm`;
+  try {
+    const { stdout, stderr } = await execAsync(cmd, { cwd: chatRoot, timeout: 90000 });
+    const output = (stdout + stderr).slice(0, 2000);
+    return `✅ \`${name}\` установлен\n\`\`\`\n${output}\n\`\`\``;
+  } catch (e: unknown) {
+    const err = e as { stdout?: string; stderr?: string; message?: string };
+    return `⚠️ Ошибка установки:\n\`\`\`\n${((err.stdout || "") + (err.stderr || "") || err.message || "").slice(0, 1500)}\n\`\`\``;
+  }
+}
+
+/* ── check_dependencies ──────────────────────────────────────────────── */
+async function checkDependencies(file: string, chatRoot: string): Promise<string> {
+  const targetDir = chatRoot;
+  let cmd: string;
+  if (file.endsWith("package.json") || file === "npm") {
+    cmd = "npm outdated 2>&1 || echo '(npm outdated завершился с ненулевым кодом)'";
+  } else if (file.endsWith("requirements.txt") || file === "pip") {
+    cmd = "pip list --outdated --format=columns 2>&1";
+  } else {
+    // Auto-detect
+    const hasPkg = await fs.access(path.join(chatRoot, "package.json")).then(() => true).catch(() => false);
+    cmd = hasPkg ? "npm outdated 2>&1" : "pip list --outdated --format=columns 2>&1";
+  }
+  try {
+    const { stdout, stderr } = await execAsync(cmd, { cwd: targetDir, timeout: 60000, shell: true });
+    const out = (stdout + stderr).trim();
+    return out ? `\`\`\`\n${out.slice(0, 3000)}\n\`\`\`` : `✅ Все зависимости актуальны`;
+  } catch (e: unknown) {
+    const err = e as { stdout?: string; stderr?: string };
+    const out = ((err.stdout || "") + (err.stderr || "")).trim();
+    return out ? `\`\`\`\n${out.slice(0, 3000)}\n\`\`\`` : `⚠️ ${e instanceof Error ? e.message : String(e)}`;
+  }
+}
+
+/* ── audit_dependencies ──────────────────────────────────────────────── */
+async function auditDependencies(manager: string, chatRoot: string): Promise<string> {
+  const cmd = manager === "pip"
+    ? "pip-audit 2>&1 || safety check 2>&1 || echo 'Установи pip-audit: pip install pip-audit'"
+    : "npm audit 2>&1";
+  try {
+    const { stdout, stderr } = await execAsync(cmd, { cwd: chatRoot, timeout: 60000, shell: true });
+    const out = (stdout + stderr).trim();
+    return out ? `\`\`\`\n${out.slice(0, 4000)}\n\`\`\`` : `✅ Уязвимостей не найдено`;
+  } catch (e: unknown) {
+    const err = e as { stdout?: string; stderr?: string };
+    const out = ((err.stdout || "") + (err.stderr || "")).trim();
+    return out ? `\`\`\`\n${out.slice(0, 4000)}\n\`\`\`` : `⚠️ Пакетный менеджер недоступен`;
+  }
+}
+
+/* ── check_port ──────────────────────────────────────────────────────── */
+async function checkPort(portNumber: number): Promise<string> {
+  try {
+    const { stdout } = await execAsync(
+      `lsof -ti :${portNumber} 2>/dev/null | head -5 || ss -tlnp 2>/dev/null | grep ':${portNumber}'`,
+      { shell: true, timeout: 5000 }
+    );
+    if (!stdout.trim()) return `✅ Порт ${portNumber} свободен`;
+    return `🔴 Порт **${portNumber}** занят\n\`\`\`\nPID: ${stdout.trim()}\n\`\`\``;
+  } catch {
+    return `✅ Порт ${portNumber} свободен`;
+  }
+}
+
 /* ── Execute all tool calls found in model output ───────────────────── */
 async function executeTools(
   fullContent: string, chatRoot: string
@@ -668,6 +847,120 @@ async function executeTools(
         resultParts.push(`### 🔀 create_pull_request(head="${head}" → base="${base}")\n${result}`);
       } catch (e) {
         resultParts.push(`### 🔀 create_pull_request\n⚠️ ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+  }
+
+  // run_tests
+  const testMatches = [...fullContent.matchAll(/<run_tests(?:\s+command="([^"]+)")?(?:\s+framework="([^"]+)")?\s*\/>/g)];
+  if (testMatches.length) {
+    statusMessages.push("Запускаю тесты...");
+    for (const m of testMatches) {
+      const customCmd = m[1];
+      const framework = m[2] || "auto";
+      let cmd = customCmd;
+      if (!cmd) {
+        if (framework === "pytest" || framework === "python") cmd = "python -m pytest -v 2>&1";
+        else if (framework === "npm") cmd = "npm test 2>&1";
+        else if (framework === "go") cmd = "go test ./... 2>&1";
+        else if (framework === "cargo") cmd = "cargo test 2>&1";
+        else cmd = "python -m pytest -v 2>&1 || npm test 2>&1";
+      }
+      try {
+        const result = await runTests(cmd, chatRoot);
+        resultParts.push(`### 🧪 run_tests(${framework !== "auto" ? framework : cmd.split(" ")[0]})\n${result}`);
+      } catch (e) {
+        resultParts.push(`### 🧪 run_tests\n⚠️ ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+  }
+
+  // diff_file
+  const diffMatches = [...fullContent.matchAll(/<diff_file\s+path="([^"]+)"\s*\/>/g)];
+  if (diffMatches.length) {
+    statusMessages.push("Получаю git diff...");
+    for (const m of diffMatches) {
+      const relPath = m[1];
+      try {
+        const result = await diffFile(relPath, chatRoot);
+        resultParts.push(`### 📝 diff_file("${relPath}")\n${result}`);
+      } catch (e) {
+        resultParts.push(`### 📝 diff_file("${relPath}")\n⚠️ ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+  }
+
+  // lint_file
+  const lintMatches = [...fullContent.matchAll(/<lint_file\s+path="([^"]+)"\s*\/>/g)];
+  if (lintMatches.length) {
+    statusMessages.push("Запускаю линтер...");
+    for (const m of lintMatches) {
+      const relPath = m[1];
+      try {
+        const result = await lintFile(relPath, chatRoot);
+        resultParts.push(`### 🔍 lint_file("${relPath}")\n${result}`);
+      } catch (e) {
+        resultParts.push(`### 🔍 lint_file("${relPath}")\n⚠️ ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+  }
+
+  // install_package
+  const installMatches = [...fullContent.matchAll(/<install_package\s+name="([^"]+)"(?:\s+manager="([^"]+)")?\s*\/>/g)];
+  if (installMatches.length) {
+    statusMessages.push("Устанавливаю пакеты...");
+    for (const m of installMatches) {
+      const name = m[1]; const manager = m[2] || "pip";
+      try {
+        const result = await installPackage(name, manager, chatRoot);
+        resultParts.push(`### 📦 install_package("${name}", manager="${manager}")\n${result}`);
+      } catch (e) {
+        resultParts.push(`### 📦 install_package("${name}")\n⚠️ ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+  }
+
+  // check_dependencies
+  const checkDepMatches = [...fullContent.matchAll(/<check_dependencies(?:\s+file="([^"]+)")?\s*\/>/g)];
+  if (checkDepMatches.length) {
+    statusMessages.push("Проверяю зависимости...");
+    for (const m of checkDepMatches) {
+      const file = m[1] || "auto";
+      try {
+        const result = await checkDependencies(file, chatRoot);
+        resultParts.push(`### 📦 check_dependencies${file !== "auto" ? `("${file}")` : ""}\n${result}`);
+      } catch (e) {
+        resultParts.push(`### 📦 check_dependencies\n⚠️ ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+  }
+
+  // audit_dependencies
+  const auditMatches = [...fullContent.matchAll(/<audit_dependencies(?:\s+manager="([^"]+)")?\s*\/>/g)];
+  if (auditMatches.length) {
+    statusMessages.push("Аудит безопасности...");
+    for (const m of auditMatches) {
+      const manager = m[1] || "npm";
+      try {
+        const result = await auditDependencies(manager, chatRoot);
+        resultParts.push(`### 🛡️ audit_dependencies(manager="${manager}")\n${result}`);
+      } catch (e) {
+        resultParts.push(`### 🛡️ audit_dependencies\n⚠️ ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+  }
+
+  // check_port
+  const portMatches = [...fullContent.matchAll(/<check_port\s+number="(\d+)"\s*\/>/g)];
+  if (portMatches.length) {
+    statusMessages.push("Проверяю порты...");
+    for (const m of portMatches) {
+      const port = parseInt(m[1]);
+      try {
+        const result = await checkPort(port);
+        resultParts.push(`### 🔌 check_port(${port})\n${result}`);
+      } catch (e) {
+        resultParts.push(`### 🔌 check_port(${port})\n⚠️ ${e instanceof Error ? e.message : String(e)}`);
       }
     }
   }

@@ -14,10 +14,31 @@ function safePath(p: string): string {
   return resolved;
 }
 
+router.get("/preview-file", async (req, res) => {
+  try {
+    const filePath = req.query.path as string;
+    if (!filePath) { res.status(400).send("Missing path"); return; }
+    const fullPath = safePath(filePath);
+    const content = await fs.readFile(fullPath, "utf-8");
+    const ext = path.extname(filePath).slice(1).toLowerCase();
+    const mime = ext === "html" || ext === "htm" ? "text/html" :
+                 ext === "css" ? "text/css" :
+                 ext === "js" || ext === "mjs" ? "application/javascript" :
+                 "text/plain";
+    res.setHeader("Content-Type", `${mime}; charset=utf-8`);
+    res.send(content);
+  } catch (err: unknown) {
+    res.status(404).send(`<pre>File not found: ${(err as Error).message}</pre>`);
+  }
+});
+
 router.post("/files/list", async (req, res) => {
   try {
     const { path: dirPath } = req.body;
     const fullPath = dirPath ? safePath(dirPath) : WORKSPACE_ROOT;
+
+    // Return empty list if directory doesn't exist yet
+    try { await fs.access(fullPath); } catch { res.json([]); return; }
 
     const entries = await fs.readdir(fullPath, { withFileTypes: true });
     const result = await Promise.all(

@@ -11,8 +11,10 @@ import { getListChatsQueryKey } from "@workspace/api-client-react";
 import { useStreamChat } from "@/hooks/use-stream-chat";
 import {
   Send, Paperclip, Copy, Check, Loader2, Zap,
-  FileCode, Terminal, Play, ChevronDown, CheckCircle2, X,
-  FolderOpen, Search, Globe, File
+  FileCode, Terminal, Play, CheckCircle2, X,
+  FolderOpen, Search, Globe, File, TestTube2,
+  GitCompare, Package, Shield, Plug, Mic, MicOff,
+  FileText, ExternalLink, FlaskConical
 } from "lucide-react";
 
 /* ─────────────── Octopus animation ─────────────── */
@@ -125,6 +127,9 @@ function CommandConfirmBadge({
 
 /* ─────────────── File action badge ─────────────── */
 function FileActionBadge({ label }: { label: string }) {
+  const [showPreview, setShowPreview] = useState(false);
+  const isHtml = label.endsWith(".html") || label.endsWith(".htm");
+
   if (label === "__streaming__") {
     return (
       <div className="inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1.5 rounded-xl font-sans my-1 border"
@@ -135,8 +140,41 @@ function FileActionBadge({ label }: { label: string }) {
     );
   }
   return (
-    <div className="inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1.5 rounded-xl font-mono my-1 border bg-accent/10 border-accent/20 text-accent">
-      <FileCode size={10} className="shrink-0" /> {label}
+    <div className="my-1.5">
+      <div className="inline-flex items-center gap-1.5">
+        <div className="inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1.5 rounded-xl font-mono border bg-accent/10 border-accent/20 text-accent">
+          <FileCode size={10} className="shrink-0" /> {label}
+        </div>
+        {isHtml && (
+          <button
+            onClick={() => setShowPreview(p => !p)}
+            className="inline-flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg border transition-all"
+            style={{
+              background: showPreview ? "rgba(249,115,22,0.15)" : "rgba(249,115,22,0.06)",
+              borderColor: "rgba(249,115,22,0.3)",
+              color: "rgba(253,186,116,0.9)"
+            }}
+          >
+            <ExternalLink size={9} />
+            {showPreview ? "Скрыть" : "Превью"}
+          </button>
+        )}
+      </div>
+      {isHtml && showPreview && (
+        <div className="mt-2 rounded-xl overflow-hidden border" style={{ borderColor: "rgba(249,115,22,0.2)" }}>
+          <div className="flex items-center gap-2 px-2.5 py-1.5 text-[10px]"
+            style={{ background: "rgba(249,115,22,0.06)", color: "rgba(253,186,116,0.7)" }}>
+            <ExternalLink size={9} /> HTML Превью — {label}
+          </div>
+          <iframe
+            src={`/api/preview-file?path=${encodeURIComponent(label)}`}
+            className="w-full"
+            style={{ height: 320, border: "none", background: "white" }}
+            sandbox="allow-scripts allow-same-origin"
+            title={`Превью ${label}`}
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -145,19 +183,28 @@ function FileActionBadge({ label }: { label: string }) {
 type ToolKind =
   | "list_files" | "read_file" | "web_search" | "fetch_url"
   | "view_outline" | "grep_search" | "manage_env_vars" | "scan_secrets"
-  | "git_commit_and_push" | "create_pull_request";
+  | "git_commit_and_push" | "create_pull_request"
+  | "run_tests" | "diff_file" | "lint_file" | "install_package"
+  | "check_dependencies" | "audit_dependencies" | "check_port";
 
 const TOOL_META: Record<ToolKind, { icon: React.ElementType; label: string; color: string; border: string; textColor: string }> = {
-  list_files:          { icon: FolderOpen, label: "list_files",          color: "rgba(250,173,20,0.08)",  border: "rgba(250,173,20,0.2)",  textColor: "rgba(253,213,119,0.9)" },
-  read_file:           { icon: File,       label: "read_file",           color: "rgba(59,130,246,0.08)",  border: "rgba(59,130,246,0.2)",  textColor: "rgba(147,197,253,0.9)" },
-  web_search:          { icon: Search,     label: "web_search",          color: "rgba(52,211,153,0.08)",  border: "rgba(52,211,153,0.2)",  textColor: "rgba(110,231,183,0.9)" },
-  fetch_url:           { icon: Globe,      label: "fetch_url",           color: "rgba(167,139,250,0.08)", border: "rgba(167,139,250,0.2)", textColor: "rgba(196,181,253,0.9)" },
-  view_outline:        { icon: FileCode,   label: "view_outline",        color: "rgba(251,113,133,0.08)", border: "rgba(251,113,133,0.2)", textColor: "rgba(253,164,175,0.9)" },
-  grep_search:         { icon: Search,     label: "grep_search",         color: "rgba(45,212,191,0.08)",  border: "rgba(45,212,191,0.2)",  textColor: "rgba(94,234,212,0.9)" },
-  manage_env_vars:     { icon: File,       label: "manage_env_vars",     color: "rgba(249,115,22,0.08)",  border: "rgba(249,115,22,0.2)",  textColor: "rgba(253,186,116,0.9)" },
-  scan_secrets:        { icon: CheckCircle2, label: "scan_secrets",      color: "rgba(239,68,68,0.08)",   border: "rgba(239,68,68,0.2)",   textColor: "rgba(252,165,165,0.9)" },
-  git_commit_and_push: { icon: Zap,        label: "git_commit_and_push", color: "rgba(99,102,241,0.08)",  border: "rgba(99,102,241,0.2)",  textColor: "rgba(165,180,252,0.9)" },
-  create_pull_request: { icon: Zap,        label: "create_pull_request", color: "rgba(99,102,241,0.08)",  border: "rgba(99,102,241,0.2)",  textColor: "rgba(165,180,252,0.9)" },
+  list_files:           { icon: FolderOpen,   label: "list_files",           color: "rgba(250,173,20,0.08)",  border: "rgba(250,173,20,0.2)",  textColor: "rgba(253,213,119,0.9)" },
+  read_file:            { icon: File,          label: "read_file",            color: "rgba(59,130,246,0.08)",  border: "rgba(59,130,246,0.2)",  textColor: "rgba(147,197,253,0.9)" },
+  web_search:           { icon: Search,        label: "web_search",           color: "rgba(52,211,153,0.08)",  border: "rgba(52,211,153,0.2)",  textColor: "rgba(110,231,183,0.9)" },
+  fetch_url:            { icon: Globe,         label: "fetch_url",            color: "rgba(167,139,250,0.08)", border: "rgba(167,139,250,0.2)", textColor: "rgba(196,181,253,0.9)" },
+  view_outline:         { icon: FileCode,      label: "view_outline",         color: "rgba(251,113,133,0.08)", border: "rgba(251,113,133,0.2)", textColor: "rgba(253,164,175,0.9)" },
+  grep_search:          { icon: Search,        label: "grep_search",          color: "rgba(45,212,191,0.08)",  border: "rgba(45,212,191,0.2)",  textColor: "rgba(94,234,212,0.9)" },
+  manage_env_vars:      { icon: File,          label: "manage_env_vars",      color: "rgba(249,115,22,0.08)",  border: "rgba(249,115,22,0.2)",  textColor: "rgba(253,186,116,0.9)" },
+  scan_secrets:         { icon: CheckCircle2,  label: "scan_secrets",         color: "rgba(239,68,68,0.08)",   border: "rgba(239,68,68,0.2)",   textColor: "rgba(252,165,165,0.9)" },
+  git_commit_and_push:  { icon: Zap,           label: "git_commit_and_push",  color: "rgba(99,102,241,0.08)",  border: "rgba(99,102,241,0.2)",  textColor: "rgba(165,180,252,0.9)" },
+  create_pull_request:  { icon: Zap,           label: "create_pull_request",  color: "rgba(99,102,241,0.08)",  border: "rgba(99,102,241,0.2)",  textColor: "rgba(165,180,252,0.9)" },
+  run_tests:            { icon: TestTube2,     label: "run_tests",            color: "rgba(34,197,94,0.08)",   border: "rgba(34,197,94,0.2)",   textColor: "rgba(134,239,172,0.9)" },
+  diff_file:            { icon: GitCompare,    label: "diff_file",            color: "rgba(251,191,36,0.08)",  border: "rgba(251,191,36,0.2)",  textColor: "rgba(253,224,132,0.9)" },
+  lint_file:            { icon: FlaskConical,  label: "lint_file",            color: "rgba(168,85,247,0.08)",  border: "rgba(168,85,247,0.2)",  textColor: "rgba(216,180,254,0.9)" },
+  install_package:      { icon: Package,       label: "install_package",      color: "rgba(20,184,166,0.08)",  border: "rgba(20,184,166,0.2)",  textColor: "rgba(94,234,212,0.9)" },
+  check_dependencies:   { icon: Package,       label: "check_dependencies",   color: "rgba(245,158,11,0.08)",  border: "rgba(245,158,11,0.2)",  textColor: "rgba(252,211,77,0.9)"  },
+  audit_dependencies:   { icon: Shield,        label: "audit_dependencies",   color: "rgba(239,68,68,0.08)",   border: "rgba(239,68,68,0.2)",   textColor: "rgba(252,165,165,0.9)" },
+  check_port:           { icon: Plug,          label: "check_port",           color: "rgba(14,165,233,0.08)",  border: "rgba(14,165,233,0.2)",  textColor: "rgba(125,211,252,0.9)" },
 };
 
 function ToolCallBadge({ kind, content }: { kind: ToolKind; content: string }) {
@@ -215,7 +262,7 @@ function parseContent(content: string): ContentPart[] {
     return `\n__ACT_${actions.length - 1}__\n`;
   });
 
-  // New tools — self-closing
+  // Named self-closing tool tags (wave 1 + wave 2)
   remaining = remaining.replace(/<view_outline\s+path="([^"]+)"\s*\/>/g, (_, p) => {
     actions.push({ type: "toolcall", content: p, toolKind: "view_outline" });
     return `\n__ACT_${actions.length - 1}__\n`;
@@ -240,6 +287,34 @@ function parseContent(content: string): ContentPart[] {
     actions.push({ type: "toolcall", content: t, toolKind: "create_pull_request" });
     return `\n__ACT_${actions.length - 1}__\n`;
   });
+  remaining = remaining.replace(/<run_tests(?:\s+framework="([^"]*)")?(?:\s+command="([^"]*)")?\s*\/>/g, (_, fw, cmd) => {
+    actions.push({ type: "toolcall", content: fw || cmd || "auto", toolKind: "run_tests" });
+    return `\n__ACT_${actions.length - 1}__\n`;
+  });
+  remaining = remaining.replace(/<diff_file\s+path="([^"]+)"\s*\/>/g, (_, p) => {
+    actions.push({ type: "toolcall", content: p, toolKind: "diff_file" });
+    return `\n__ACT_${actions.length - 1}__\n`;
+  });
+  remaining = remaining.replace(/<lint_file\s+path="([^"]+)"\s*\/>/g, (_, p) => {
+    actions.push({ type: "toolcall", content: p, toolKind: "lint_file" });
+    return `\n__ACT_${actions.length - 1}__\n`;
+  });
+  remaining = remaining.replace(/<install_package\s+name="([^"]+)"[^/]*\/>/g, (_, n) => {
+    actions.push({ type: "toolcall", content: n, toolKind: "install_package" });
+    return `\n__ACT_${actions.length - 1}__\n`;
+  });
+  remaining = remaining.replace(/<check_dependencies(?:\s+file="([^"]+)")?\s*\/>/g, (_, f) => {
+    actions.push({ type: "toolcall", content: f || "auto", toolKind: "check_dependencies" });
+    return `\n__ACT_${actions.length - 1}__\n`;
+  });
+  remaining = remaining.replace(/<audit_dependencies(?:\s+manager="([^"]+)")?\s*\/>/g, (_, mg) => {
+    actions.push({ type: "toolcall", content: mg || "npm", toolKind: "audit_dependencies" });
+    return `\n__ACT_${actions.length - 1}__\n`;
+  });
+  remaining = remaining.replace(/<check_port\s+number="(\d+)"\s*\/>/g, (_, n) => {
+    actions.push({ type: "toolcall", content: n, toolKind: "check_port" });
+    return `\n__ACT_${actions.length - 1}__\n`;
+  });
 
   // Partial/unclosed tags during streaming → animated indicators
   remaining = remaining.replace(/<create_file\s[^>]*>[\s\S]*$/, "\n__WRITING_FILE__\n");
@@ -254,7 +329,8 @@ function parseContent(content: string): ContentPart[] {
     last = m.index + m[0].length;
   }
   if (last < remaining.length) result.push(...splitPlaceholders(remaining.slice(last), actions));
-  return result.length ? result : [{ type: "text", content }];
+  const safe = result.filter((p): p is ContentPart => p != null && typeof p === "object" && "type" in p);
+  return safe.length ? safe : [{ type: "text", content }];
 }
 
 function splitPlaceholders(text: string, actions: ContentPart[]): ContentPart[] {
@@ -265,11 +341,14 @@ function splitPlaceholders(text: string, actions: ContentPart[]): ContentPart[] 
     if (m.index > last) segs.push({ type: "text", content: text.slice(last, m.index) });
     if (m[0] === "__WRITING_FILE__") segs.push({ type: "file", content: "", label: "__streaming__" });
     else if (m[0] === "__WRITING_CMD__") segs.push({ type: "cmd", content: "__streaming__", label: "__streaming__" });
-    else segs.push(actions[parseInt(m[1])]);
+    else {
+      const act = actions[parseInt(m[1])];
+      if (act) segs.push(act);
+    }
     last = m.index + m[0].length;
   }
   if (last < text.length) segs.push({ type: "text", content: text.slice(last) });
-  return segs;
+  return segs.filter(Boolean);
 }
 
 /* ─────────────── Markdown renderer ─────────────── */
@@ -379,6 +458,7 @@ function MessageContent({
   return (
     <>
       {parts.map((p, i) => {
+        if (!p || typeof p !== "object" || !("type" in p)) return null;
         if (p.type === "code") return <CodeBlock key={i} code={p.content} lang={p.lang} />;
         if (p.type === "file") return <FileActionBadge key={i} label={p.label || p.content} />;
         if (p.type === "toolcall" && p.toolKind) {
@@ -421,11 +501,14 @@ export function ChatArea({ chatId, onFilesCreated }: { chatId: number | null; on
   const [input, setInput] = useState("");
   const [showCompletion, setShowCompletion] = useState(false);
   const [attachedImages, setAttachedImages] = useState<{ name: string; dataUrl: string }[]>([]);
+  const [attachedFiles, setAttachedFiles] = useState<{ name: string; content: string }[]>([]);
+  const [isListening, setIsListening] = useState(false);
   // per-message command states: messageId → Map<cmd, RunCmd>
   const [cmdStates, setCmdStates] = useState<Map<number, Map<string, RunCmd>>>(new Map());
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const prevStreamingRef = useRef(false);
+  const recognitionRef = useRef<SpeechRecognition | null>(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -462,25 +545,70 @@ export function ChatArea({ chatId, onFilesCreated }: { chatId: number | null; on
     });
   }, []);
 
-  const handleImageFiles = (files: FileList | null) => {
+  const handleFiles = (files: FileList | null) => {
     if (!files) return;
-    const imageFiles = Array.from(files).filter(f => f.type.startsWith("image/"));
-    imageFiles.slice(0, 4).forEach(file => {
-      const reader = new FileReader();
-      reader.onload = e => {
-        const dataUrl = e.target?.result as string;
-        setAttachedImages(prev => [...prev.slice(-3), { name: file.name, dataUrl }]);
-      };
-      reader.readAsDataURL(file);
+    const TEXT_EXTS = ["py","ts","tsx","js","jsx","json","yaml","yml","toml","txt","md","html","css","sh","env","conf","ini","rs","go","rb","php","java","c","cpp","h"];
+    Array.from(files).forEach(file => {
+      if (file.type.startsWith("image/")) {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const dataUrl = e.target?.result as string;
+          setAttachedImages(prev => [...prev.slice(-3), { name: file.name, dataUrl }]);
+        };
+        reader.readAsDataURL(file);
+      } else {
+        const ext = file.name.split(".").pop()?.toLowerCase() || "";
+        if (TEXT_EXTS.includes(ext) || file.type.startsWith("text/")) {
+          const reader = new FileReader();
+          reader.onload = e => {
+            const text = e.target?.result as string;
+            setAttachedFiles(prev => [...prev.slice(-3), { name: file.name, content: text.slice(0, 30000) }]);
+          };
+          reader.readAsText(file);
+        }
+      }
     });
   };
 
+  const toggleVoice = () => {
+    const SR = (window as unknown as { SpeechRecognition?: typeof SpeechRecognition; webkitSpeechRecognition?: typeof SpeechRecognition }).SpeechRecognition ||
+               (window as unknown as { webkitSpeechRecognition?: typeof SpeechRecognition }).webkitSpeechRecognition;
+    if (!SR) { alert("Голосовой ввод не поддерживается в вашем браузере"); return; }
+    if (isListening) {
+      recognitionRef.current?.stop();
+      setIsListening(false);
+      return;
+    }
+    const rec = new SR();
+    rec.lang = "ru-RU";
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.onresult = e => {
+      const transcript = e.results[0][0].transcript;
+      setInput(prev => prev ? `${prev} ${transcript}` : transcript);
+    };
+    rec.onend = () => setIsListening(false);
+    rec.onerror = () => setIsListening(false);
+    recognitionRef.current = rec;
+    rec.start();
+    setIsListening(true);
+  };
+
   const handleSend = () => {
-    if ((!input.trim() && attachedImages.length === 0) || isStreaming) return;
-    const content = input || "(Изображение)";
+    if ((!input.trim() && attachedImages.length === 0 && attachedFiles.length === 0) || isStreaming) return;
+    let content = input.trim();
+    if (attachedFiles.length > 0) {
+      const fileBlocks = attachedFiles.map(f => {
+        const ext = f.name.split(".").pop() || "";
+        return `\n\n📎 **${f.name}**:\n\`\`\`${ext}\n${f.content}\n\`\`\``;
+      }).join("");
+      content = (content || "") + fileBlocks;
+    }
+    if (!content && attachedImages.length > 0) content = "(Изображение)";
     const images = attachedImages.map(i => i.dataUrl);
     setInput("");
     setAttachedImages([]);
+    setAttachedFiles([]);
     streamMessage(content, images);
   };
 
@@ -578,31 +706,48 @@ export function ChatArea({ chatId, onFilesCreated }: { chatId: number | null; on
       {/* Input bar */}
       <div className="px-5 pb-4 pt-2 shrink-0">
 
-        {/* Image previews */}
-        {attachedImages.length > 0 && (
-          <div className="flex gap-2 mb-2 flex-wrap">
+        {/* Attachments row */}
+        {(attachedImages.length > 0 || attachedFiles.length > 0) && (
+          <div className="flex gap-2 mb-2 flex-wrap items-center">
             {attachedImages.map((img, i) => (
-              <div key={i} className="relative group rounded-xl overflow-hidden shrink-0"
-                style={{ width: 64, height: 64, border: "1px solid rgba(255,255,255,0.12)" }}>
-                <img src={img.dataUrl} alt={img.name}
-                  className="w-full h-full object-cover" />
-                <button
-                  onClick={() => setAttachedImages(prev => prev.filter((_, j) => j !== i))}
+              <div key={`img-${i}`} className="relative group rounded-xl overflow-hidden shrink-0"
+                style={{ width: 56, height: 56, border: "1px solid rgba(255,255,255,0.12)" }}>
+                <img src={img.dataUrl} alt={img.name} className="w-full h-full object-cover" />
+                <button onClick={() => setAttachedImages(prev => prev.filter((_, j) => j !== i))}
                   className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                  style={{ background: "rgba(0,0,0,0.7)" }}
-                >
+                  style={{ background: "rgba(0,0,0,0.7)" }}>
                   <X size={9} className="text-white" />
+                </button>
+              </div>
+            ))}
+            {attachedFiles.map((f, i) => (
+              <div key={`file-${i}`} className="relative group flex items-center gap-1.5 text-[11px] px-2.5 py-1.5 rounded-xl font-mono border shrink-0"
+                style={{ background: "rgba(20,184,166,0.08)", borderColor: "rgba(20,184,166,0.25)", color: "rgba(94,234,212,0.9)" }}>
+                <FileText size={10} className="shrink-0" />
+                <span>{f.name}</span>
+                <button onClick={() => setAttachedFiles(prev => prev.filter((_, j) => j !== i))}
+                  className="ml-0.5 opacity-50 hover:opacity-100 transition-opacity">
+                  <X size={9} />
                 </button>
               </div>
             ))}
           </div>
         )}
 
+        {/* Voice listening indicator */}
+        {isListening && (
+          <div className="flex items-center gap-2 mb-2 px-3 py-1.5 rounded-xl text-[11px]"
+            style={{ background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.2)", color: "rgba(252,165,165,0.9)" }}>
+            <span className="w-2 h-2 rounded-full animate-pulse shrink-0" style={{ background: "rgba(239,68,68,0.7)" }} />
+            Слушаю... Говорите по-русски. Нажмите 🎤 ещё раз чтобы остановить.
+          </div>
+        )}
+
         <div className="relative flex items-center bg-black/20 border border-white/8 rounded-2xl backdrop-blur-sm focus-within:border-primary/25 transition-colors">
           <button
             onClick={() => fileInputRef.current?.click()}
-            className={`shrink-0 ml-3 p-2 transition-colors rounded-xl ${attachedImages.length > 0 ? "text-primary" : "text-muted-foreground/40 hover:text-muted-foreground/70"}`}
-            title="Прикрепить изображение"
+            className={`shrink-0 ml-3 p-2 transition-colors rounded-xl ${(attachedImages.length + attachedFiles.length) > 0 ? "text-primary" : "text-muted-foreground/40 hover:text-muted-foreground/70"}`}
+            title="Прикрепить файл (картинки, код, текст)"
           >
             <Paperclip size={15} />
           </button>
@@ -610,16 +755,16 @@ export function ChatArea({ chatId, onFilesCreated }: { chatId: number | null; on
             ref={fileInputRef}
             type="file"
             className="hidden"
-            accept="image/*"
+            accept="image/*,.py,.ts,.tsx,.js,.jsx,.json,.yaml,.yml,.toml,.txt,.md,.html,.css,.sh,.env,.conf,.ini,.rs,.go,.rb,.php,.java,.c,.cpp,.h"
             multiple
-            onChange={e => { handleImageFiles(e.target.files); e.target.value = ""; }}
+            onChange={e => { handleFiles(e.target.files); e.target.value = ""; }}
           />
 
           <textarea
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Спросить SYNAPSE"
+            placeholder={isListening ? "Слушаю..." : "Спросить SYNAPSE"}
             disabled={isStreaming}
             className="flex-1 bg-transparent border-none outline-none px-2 py-3.5 text-sm text-foreground placeholder:text-muted-foreground/35 resize-none min-h-[52px] max-h-[180px] font-sans disabled:opacity-50"
             rows={1}
@@ -628,8 +773,16 @@ export function ChatArea({ chatId, onFilesCreated }: { chatId: number | null; on
           />
 
           <button
+            onClick={toggleVoice}
+            className={`shrink-0 p-2 transition-all rounded-xl mr-1 ${isListening ? "text-red-400 animate-pulse" : "text-muted-foreground/40 hover:text-muted-foreground/70"}`}
+            title={isListening ? "Остановить запись" : "Голосовой ввод (ru)"}
+          >
+            {isListening ? <MicOff size={14} /> : <Mic size={14} />}
+          </button>
+
+          <button
             onClick={handleSend}
-            disabled={(!input.trim() && attachedImages.length === 0) || isStreaming}
+            disabled={(!input.trim() && attachedImages.length === 0 && attachedFiles.length === 0) || isStreaming}
             className="shrink-0 mr-3 p-2.5 bg-primary disabled:bg-primary/25 text-primary-foreground rounded-xl transition-all hover:bg-primary/90 disabled:cursor-not-allowed"
             data-testid="button-send"
           >
@@ -639,13 +792,10 @@ export function ChatArea({ chatId, onFilesCreated }: { chatId: number | null; on
 
         {/* Bottom stats */}
         <div className="mt-1.5 flex items-center justify-center gap-4 text-[10px] text-muted-foreground/30">
-          <span className="flex items-center gap-1">
-            <Zap size={9} />
-            {(chat?.totalTokens || 0).toLocaleString("ru")} токенов
-          </span>
+          <span className="flex items-center gap-1"><Zap size={9} />{(chat?.totalTokens || 0).toLocaleString("ru")} токенов</span>
           <span>{chat?.messageCount || 0} сообщений</span>
           <span className="font-mono">{chat?.model?.split("/")[1] || "—"}</span>
-          <span className="opacity-50">⌘Enter для отправки</span>
+          <span className="opacity-50">⌘Enter · 🎤 голос · 📎 файлы</span>
         </div>
       </div>
     </div>
