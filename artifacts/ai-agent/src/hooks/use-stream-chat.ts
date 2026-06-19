@@ -8,10 +8,21 @@ export function useStreamChat(chatId: number | null, onFilesCreated?: () => void
   const [streamStatus, setStreamStatus] = useState<string | null>(null);
   const [lastFullContent, setLastFullContent] = useState<string | null>(null);
   const contentRef = useRef('');
+  const abortRef = useRef<AbortController | null>(null);
   const queryClient = useQueryClient();
+
+  const cancelStream = useCallback(() => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setIsStreaming(false);
+    setStreamStatus(null);
+    setStreamContent('');
+  }, []);
 
   const streamMessage = useCallback(async (content: string, images?: string[]) => {
     if (!chatId) return;
+    const abortCtrl = new AbortController();
+    abortRef.current = abortCtrl;
     setIsStreaming(true);
     setStreamContent('');
     setStreamStatus('Думаю...');
@@ -21,6 +32,7 @@ export function useStreamChat(chatId: number | null, onFilesCreated?: () => void
     try {
       const response = await fetch(`/api/chats/${chatId}/stream`, {
         method: 'POST',
+        signal: abortCtrl.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ content, images: images?.length ? images : undefined })
       });
@@ -79,12 +91,18 @@ export function useStreamChat(chatId: number | null, onFilesCreated?: () => void
           } catch { /* ignore parse errors */ }
         }
       }
-    } catch {
+    } catch (err) {
+      // AbortError = user cancelled, not a real error
+      if (err instanceof Error && err.name !== 'AbortError') {
+        console.error('Stream error:', err);
+      }
       setIsStreaming(false);
       setStreamStatus(null);
       setStreamContent('');
+    } finally {
+      abortRef.current = null;
     }
   }, [chatId, queryClient, onFilesCreated]);
 
-  return { isStreaming, streamContent, streamStatus, streamMessage, lastFullContent };
+  return { isStreaming, streamContent, streamStatus, streamMessage, lastFullContent, cancelStream };
 }

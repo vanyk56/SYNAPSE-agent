@@ -1,2 +1,159 @@
 
-<!-- полное содержимое вашего HTML-файла -->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Резюме — Сергей Иванов</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="container nav-container">
+            <span class="logo">SI</span>
+            <ul class="nav-menu">
+                <li><a href="#about">Обо мне</a></li>
+                <li><a href="#skills">Навыки</a></li>
+                <li><a href="#projects">Проекты</a></li>
+                <li><a href="#contact">Контакты</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <header class="hero" id="hero">
+        <div class="container hero-content">
+            <div class="hero-text">
+                <p class="hero-greeting">Привет, я</p>
+                <h1>Сергей Иванов</h1>
+                <p class="hero-subtitle">Fullstack-разработчик</p>
+                <p class="hero-description">
+                    Создаю современные веб-приложения с фокусом на производительность,<br />
+                    удобство интерфейсов и чистый код.
+                </p>
+                <div class="hero-buttons">
+                    <a href="#projects" class="btn btn-primary">Смотреть проекты</a>
+                    <a href="#contact" class="btn btn-outline">Связаться</a>
+                </div>
+            </div>
+            <div class="hero-image">
+                <div class="avatar-wrapper">
+                    <i class="fas fa-user-astronaut"></i>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- About -->
+    <section class="section" id="about">
+        <div class="container">
+            <h2 class="section-title">Обо мне</h2>
+            <div class="about-grid">
+                <div class="about-card">
+                    <i class="fas fa-code"></i>
+                    <h3>Более 5 лет опыта</h3>
+                    <p>Работал над highload-проектами, от стартапов до крупных платформ с миллионной аудиторией.</p>
+                </div>
+                <div class="about-card">
+                    <i class="fas fa-graduation-cap"></i>
+                    <h3>Высшее образование</h3>
+                    <p>МГУ им. Ломоносова, факультет ВМК, магистр прикладной математики и информатики.</p>
+                </div>
+                <div class="about-card">
+                    <i class="fas fa-heart"></i>
+                    <h3>Open Source</h3>
+                    <p>Активно участвую в open-source, поддерживаю несколько библиотек на GitHub (500+ звёзд).</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Skills -->
+    <section class="section section-dark" id="skills">
+        <div class="container">
+            <h2 class="section-title">Навыки</h2>
+            <div class="skills-grid">
+                <div class="skill-item"><span>HTML / CSS / JS</span><div class="skill-bar"><div class="skill-fill" style="width:95%"></div></div></div>
+                <div class="skill-item"><span>React / Next.js</span><div class="skill-bar"><div class="skill-fill" style="width:90%"></div></div></div>
+                <div class="skill-item"><span>TypeScript</span><div class="skill-bar"><div class="skill-fill" style="width:88%"></div></div></div>
+                <div class="skill-item"><span>Node.js / Express</span><div class="skill-bar"><div class="skill-fill" style="width:85%"></div></div></div>
+                <div class="skill-item"><span>Python / Django</span><div class="skill-bar"><div class="skill-fill" style="width:80%"></div></div></div>
+                <div class="skill-item"><span>PostgreSQL / MongoDB</span><div class="skill-bar"><div class="skill-fill" style="width:85%"></div></div></div>
+                <div class="skill-item"><span>Docker / Kubernetes</span><div class="skill-bar"><div class="skill-fill" style="width:75%"></div></div></div>
+                <div class="skill-item"><span>Git / CI/CD</span><div class="skill-bar"><div class="skill-fill" style="width:90%"></div></div></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Projects -->
+    <section class="section" id="projects">
+        <div class="container">
+            <h2 class="section-title">Проекты</h2>
+            <div class="projects-grid">
+                <div class="project-card">
+                    <div class="project-icon"><i class="fas fa-chart-line"></i></div>
+                    <h3>Analytics Dashboard</h3>
+                    <p>Интерактивная панель аналитики с real-time обновлениями на WebSockets и D3.js.</p>
+                    <div class="project-tags">
+                        <span>React</span><span>D3.js</span><span>Node.js</span>
+                    </div>
+                </div>
+                <div class="project-card">
+                    <div class="project-icon"><i class="fas fa-shopping-cart"></i></div>
+                    <h3>Marketplace API</h3>
+                    <p>Масштабируемый бэкенд для маркетплейса: микросервисы, PostgreSQL, Redis, Kafka.</p>
+                    <div class="project-tags">
+                        <span>Go</span><span>PostgreSQL</span><span>Kafka</span>
+                    </div>
+                </div>
+                <div class="project-card">
+                    <div class="project-icon"><i class="fas fa-robot"></i></div>
+                    <h3>AI Chat Assistant</h3>
+                    <p>Чат-бот с интеграцией LLM (GPT-4) для поддержки клиентов с кастомной RAG-системой.</p>
+                    <div class="project-tags">
+                        <span>Python</span><span>LangChain</span><span>FastAPI</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact -->
+    <section class="section section-dark" id="contact">
+        <div class="container">
+            <h2 class="section-title">Контакты</h2>
+            <p class="contact-subtitle">Буду рад новым знакомствам и предложениям</p>
+            <div class="contact-grid">
+                <a href="mailto:ivanov@example.com" class="contact-item">
+                    <i class="fas fa-envelope"></i>
+                    <span>ivanov@example.com</span>
+                </a>
+                <a href="https://t.me/sergey_dev" target="_blank" class="contact-item">
+                    <i class="fab fa-telegram"></i>
+                    <span>@sergey_dev</span>
+                </a>
+                <a href="https://github.com/sergey-dev" target="_blank" class="contact-item">
+                    <i class="fab fa-github"></i>
+                    <span>github.com/sergey-dev</span>
+                </a>
+                <a href="https://linkedin.com/in/sergey-dev" target="_blank" class="contact-item">
+                    <i class="fab fa-linkedin"></i>
+                    <span>linkedin.com/in/sergey-dev</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container footer-container">
+            <p>&copy; 2025 Сергей Иванов. Сделано с <i class="fas fa-heart footer-heart"></i></p>
+        </div>
+    </footer>
+</body>
+</html>

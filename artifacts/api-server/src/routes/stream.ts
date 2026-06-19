@@ -1120,25 +1120,42 @@ router.post("/chats/:id/stream", async (req, res) => {
 
     send({ type: "status", status: "Подключаюсь к AI..." });
 
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-        "HTTP-Referer": "https://synapse-agent.replit.app",
-        "X-Title": "SYNAPSE AGENT",
-      },
-      body: JSON.stringify({
-        model: activeModel,
-        messages,
-        stream: true,
-        max_tokens: 8192,
-      }),
-    });
+    const abort1 = new AbortController();
+    const timeout1 = setTimeout(() => abort1.abort(), 120_000); // 2 min timeout
+
+    let response: Response;
+    try {
+      response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        signal: abort1.signal,
+        headers: {
+          "Authorization": `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+          "HTTP-Referer": "https://synapse-agent.replit.app",
+          "X-Title": "SYNAPSE AGENT",
+        },
+        body: JSON.stringify({
+          model: activeModel,
+          messages,
+          stream: true,
+          max_tokens: 8192,
+        }),
+      });
+    } catch (fetchErr) {
+      clearTimeout(timeout1);
+      const isTimeout = fetchErr instanceof Error && fetchErr.name === "AbortError";
+      send({ type: "error", content: isTimeout
+        ? "⏱️ Таймаут: модель не ответила за 2 минуты. Попробуй другую модель или повтори запрос."
+        : `Ошибка подключения: ${fetchErr instanceof Error ? fetchErr.message : String(fetchErr)}`
+      });
+      res.end();
+      return;
+    }
+    clearTimeout(timeout1);
 
     if (!response.ok || !response.body) {
       const errText = await response.text();
-      send({ type: "error", content: `Ошибка OpenRouter: ${response.status} ${errText}` });
+      send({ type: "error", content: `Ошибка OpenRouter: ${response.status} ${errText.slice(0, 500)}` });
       res.end();
       return;
     }
@@ -1218,18 +1235,27 @@ router.post("/chats/:id/stream", async (req, res) => {
         { role: "user", content: toolResults },
       ];
 
-      const toolResponse = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-          "HTTP-Referer": "https://synapse-agent.replit.app",
-          "X-Title": "SYNAPSE AGENT",
-        },
-        body: JSON.stringify({ model: activeModel, messages: messagesWithTools, stream: true, max_tokens: 8192 }),
-      });
+      const abort2 = new AbortController();
+      const timeout2 = setTimeout(() => abort2.abort(), 120_000);
+      let toolResponse: Response | null = null;
+      try {
+        toolResponse = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+          method: "POST",
+          signal: abort2.signal,
+          headers: {
+            "Authorization": `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+            "HTTP-Referer": "https://synapse-agent.replit.app",
+            "X-Title": "SYNAPSE AGENT",
+          },
+          body: JSON.stringify({ model: activeModel, messages: messagesWithTools, stream: true, max_tokens: 8192 }),
+        });
+      } catch {
+        send({ type: "status", status: "⏱️ Таймаут финального ответа" });
+      }
+      clearTimeout(timeout2);
 
-      if (toolResponse.ok && toolResponse.body) {
+      if (toolResponse && toolResponse.ok && toolResponse.body) {
         send({ type: "status", status: "Генерирую финальный ответ..." });
         fullContent = "";
         tokenCount = 0;

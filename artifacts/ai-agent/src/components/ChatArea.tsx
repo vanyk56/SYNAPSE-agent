@@ -495,7 +495,7 @@ export function ChatArea({ chatId, onFilesCreated }: { chatId: number | null; on
   const { data: chat } = useGetChat(chatId || 0, {
     query: { enabled: !!chatId, queryKey: getGetChatQueryKey(chatId || 0) }
   });
-  const { streamMessage, isStreaming, streamContent, streamStatus, lastFullContent } = useStreamChat(chatId, onFilesCreated);
+  const { streamMessage, isStreaming, streamContent, streamStatus, lastFullContent, cancelStream } = useStreamChat(chatId, onFilesCreated);
   const writeFile = useWriteFile();
 
   const [input, setInput] = useState("");
@@ -780,14 +780,24 @@ export function ChatArea({ chatId, onFilesCreated }: { chatId: number | null; on
             {isListening ? <MicOff size={14} /> : <Mic size={14} />}
           </button>
 
-          <button
-            onClick={handleSend}
-            disabled={(!input.trim() && attachedImages.length === 0 && attachedFiles.length === 0) || isStreaming}
-            className="shrink-0 mr-3 p-2.5 bg-primary disabled:bg-primary/25 text-primary-foreground rounded-xl transition-all hover:bg-primary/90 disabled:cursor-not-allowed"
-            data-testid="button-send"
-          >
-            {isStreaming ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
-          </button>
+          {isStreaming ? (
+            <button
+              onClick={cancelStream}
+              className="shrink-0 mr-3 p-2.5 rounded-xl transition-all text-red-400 hover:text-red-300 border border-red-500/30 hover:border-red-400/50 hover:bg-red-500/10"
+              title="Остановить генерацию"
+            >
+              <X size={14} />
+            </button>
+          ) : (
+            <button
+              onClick={handleSend}
+              disabled={!input.trim() && attachedImages.length === 0 && attachedFiles.length === 0}
+              className="shrink-0 mr-3 p-2.5 bg-primary disabled:bg-primary/25 text-primary-foreground rounded-xl transition-all hover:bg-primary/90 disabled:cursor-not-allowed"
+              data-testid="button-send"
+            >
+              <Send size={14} />
+            </button>
+          )}
         </div>
 
         {/* Bottom stats */}
