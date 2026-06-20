@@ -1,11 +1,13 @@
 import { Router } from "express";
 import { db, chatsTable, messagesTable } from "@workspace/db";
-import { eq, desc, sql } from "drizzle-orm";
+import { eq, desc, sql, and } from "drizzle-orm";
+import { requireAuth, getUserId } from "../middlewares/requireAuth";
 
 const router = Router();
 
-router.get("/chats", async (req, res) => {
+router.get("/chats", requireAuth, async (req, res) => {
   try {
+    const userId = (req as typeof req & { userId: string }).userId;
     const chats = await db
       .select({
         id: chatsTable.id,
@@ -18,6 +20,7 @@ router.get("/chats", async (req, res) => {
       })
       .from(chatsTable)
       .leftJoin(messagesTable, eq(messagesTable.chatId, chatsTable.id))
+      .where(eq(chatsTable.userId, userId))
       .groupBy(chatsTable.id)
       .orderBy(desc(chatsTable.updatedAt));
 
@@ -32,11 +35,13 @@ router.get("/chats", async (req, res) => {
   }
 });
 
-router.post("/chats", async (req, res) => {
+router.post("/chats", requireAuth, async (req, res) => {
   try {
+    const userId = (req as typeof req & { userId: string }).userId;
     const { title, model } = req.body;
     const [chat] = await db.insert(chatsTable).values({
-      title: title || "New Chat",
+      userId,
+      title: title || "Новый чат",
       model: model || "anthropic/claude-3.5-sonnet",
     }).returning();
 
@@ -53,8 +58,9 @@ router.post("/chats", async (req, res) => {
   }
 });
 
-router.get("/chats/:id", async (req, res): Promise<void> => {
+router.get("/chats/:id", requireAuth, async (req, res): Promise<void> => {
   try {
+    const userId = (req as typeof req & { userId: string }).userId;
     const id = parseInt(req.params.id);
     const [chat] = await db
       .select({
@@ -68,7 +74,7 @@ router.get("/chats/:id", async (req, res): Promise<void> => {
       })
       .from(chatsTable)
       .leftJoin(messagesTable, eq(messagesTable.chatId, chatsTable.id))
-      .where(eq(chatsTable.id, id))
+      .where(and(eq(chatsTable.id, id), eq(chatsTable.userId, userId)))
       .groupBy(chatsTable.id);
 
     if (!chat) { res.status(404).json({ error: "Chat not found" }); return; }
@@ -83,13 +89,14 @@ router.get("/chats/:id", async (req, res): Promise<void> => {
   }
 });
 
-router.patch("/chats/:id", async (req, res): Promise<void> => {
+router.patch("/chats/:id", requireAuth, async (req, res): Promise<void> => {
   try {
+    const userId = (req as typeof req & { userId: string }).userId;
     const id = parseInt(req.params.id);
     const { title, model } = req.body;
     const [chat] = await db.update(chatsTable)
       .set({ ...(title && { title }), ...(model && { model }), updatedAt: new Date() })
-      .where(eq(chatsTable.id, id))
+      .where(and(eq(chatsTable.id, id), eq(chatsTable.userId, userId)))
       .returning();
     if (!chat) { res.status(404).json({ error: "Chat not found" }); return; }
     res.json({
@@ -105,10 +112,13 @@ router.patch("/chats/:id", async (req, res): Promise<void> => {
   }
 });
 
-router.delete("/chats/:id", async (req, res): Promise<void> => {
+router.delete("/chats/:id", requireAuth, async (req, res): Promise<void> => {
   try {
+    const userId = (req as typeof req & { userId: string }).userId;
     const id = parseInt(req.params.id);
-    const deleted = await db.delete(chatsTable).where(eq(chatsTable.id, id)).returning();
+    const deleted = await db.delete(chatsTable)
+      .where(and(eq(chatsTable.id, id), eq(chatsTable.userId, userId)))
+      .returning();
     if (!deleted.length) { res.status(404).json({ error: "Chat not found" }); return; }
     res.status(204).send();
   } catch (err) {
@@ -117,9 +127,16 @@ router.delete("/chats/:id", async (req, res): Promise<void> => {
   }
 });
 
-router.get("/chats/:id/messages", async (req, res) => {
+router.get("/chats/:id/messages", requireAuth, async (req, res) => {
   try {
+    const userId = (req as typeof req & { userId: string }).userId;
     const id = parseInt(req.params.id);
+    // Verify ownership
+    const [chat] = await db.select({ id: chatsTable.id })
+      .from(chatsTable)
+      .where(and(eq(chatsTable.id, id), eq(chatsTable.userId, userId)));
+    if (!chat) { res.status(404).json({ error: "Chat not found" }); return; }
+
     const messages = await db.select().from(messagesTable)
       .where(eq(messagesTable.chatId, id))
       .orderBy(messagesTable.createdAt);
@@ -127,75 +144,6 @@ router.get("/chats/:id/messages", async (req, res) => {
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Failed to list messages" });
-  }
-});
-
-router.post("/chats/:id/send", async (req, res): Promise<void> => {
-  try {
-    const chatId = parseInt(req.params.id);
-    const { content } = req.body;
-
-    const [userMsg] = await db.insert(messagesTable).values({
-      chatId,
-      role: "user",
-      content,
-      tokensUsed: 0,
-    }).returning();
-
-    const history = await db.select().from(messagesTable)
-      .where(eq(messagesTable.chatId, chatId))
-      .orderBy(messagesTable.createdAt);
-
-    const [chat] = await db.select().from(chatsTable).where(eq(chatsTable.id, chatId));
-
-    const apiKey = process.env.OPENROUTER_API_KEY;
-    if (!apiKey) {
-      const [assistantMsg] = await db.insert(messagesTable).values({
-        chatId,
-        role: "assistant",
-        content: "OPENROUTER_API_KEY is not configured. Please add it in environment secrets.",
-        tokensUsed: 0,
-        status: "error",
-      }).returning();
-      res.json({
-        userMessage: { ...userMsg, createdAt: userMsg.createdAt.toISOString() },
-        assistantMessage: { ...assistantMsg, createdAt: assistantMsg.createdAt.toISOString() },
-      });
-    }
-
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: chat?.model || "anthropic/claude-3.5-sonnet",
-        messages: history.map(m => ({ role: m.role, content: m.content })),
-      }),
-    });
-
-    const data = await response.json() as { choices?: { message: { content: string } }[]; usage?: { total_tokens: number } };
-    const assistantContent = data.choices?.[0]?.message?.content || "No response";
-    const tokens = data.usage?.total_tokens || 0;
-
-    const [assistantMsg] = await db.insert(messagesTable).values({
-      chatId,
-      role: "assistant",
-      content: assistantContent,
-      tokensUsed: tokens,
-      status: "done",
-    }).returning();
-
-    await db.update(chatsTable).set({ updatedAt: new Date() }).where(eq(chatsTable.id, chatId));
-
-    res.json({
-      userMessage: { ...userMsg, createdAt: userMsg.createdAt.toISOString() },
-      assistantMessage: { ...assistantMsg, createdAt: assistantMsg.createdAt.toISOString() },
-    });
-  } catch (err) {
-    req.log.error(err);
-    res.status(500).json({ error: "Failed to send message" });
   }
 });
 

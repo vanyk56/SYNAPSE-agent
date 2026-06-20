@@ -1,4 +1,4 @@
-import { Plus, Trash, Settings, Sun, Moon, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Plus, Trash, Settings, Sun, Moon, PanelLeftClose, PanelLeftOpen, LogOut } from "lucide-react";
 import { useListChats, useCreateChat, useDeleteChat, getListChatsQueryKey, getGetChatQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -6,6 +6,7 @@ import { ru } from "date-fns/locale";
 import { SettingsDialog } from "./SettingsDialog";
 import { useState, useEffect } from "react";
 import { useTheme } from "@/App";
+import { useClerk, useUser } from "@clerk/react";
 
 export function Sidebar({ activeChatId, onSelectChat }: { activeChatId: number | null; onSelectChat: (id: number | null) => void }) {
   const { data: chats } = useListChats();
@@ -16,6 +17,8 @@ export function Sidebar({ activeChatId, onSelectChat }: { activeChatId: number |
   const [collapsed, setCollapsed] = useState(false);
   const [defaultModel, setDefaultModel] = useState("anthropic/claude-3.5-sonnet");
   const { theme, toggle } = useTheme();
+  const { signOut } = useClerk();
+  const { user } = useUser();
 
   useEffect(() => {
     fetch("/api/settings")
@@ -50,6 +53,11 @@ export function Sidebar({ activeChatId, onSelectChat }: { activeChatId: number |
       queryClient.invalidateQueries({ queryKey: getGetChatQueryKey(activeChatId) });
       queryClient.invalidateQueries({ queryKey: getListChatsQueryKey() });
     }
+  };
+
+  const handleSignOut = () => {
+    signOut();
+    queryClient.clear();
   };
 
   /* ── Collapsed state ── */
@@ -196,7 +204,31 @@ export function Sidebar({ activeChatId, onSelectChat }: { activeChatId: number |
         </div>
 
         {/* Bottom block */}
-        <div className="p-3">
+        <div className="p-3 space-y-1">
+          {/* User info */}
+          {user && (
+            <div
+              className="flex items-center gap-2.5 px-3 py-2 rounded-xl mb-1"
+              style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)" }}
+            >
+              {user.imageUrl ? (
+                <img src={user.imageUrl} alt="Avatar" className="w-6 h-6 rounded-full shrink-0 object-cover" />
+              ) : (
+                <div className="w-6 h-6 rounded-full bg-primary/30 flex items-center justify-center shrink-0 text-xs text-primary font-bold">
+                  {(user.firstName?.[0] || user.emailAddresses?.[0]?.emailAddress?.[0] || "?").toUpperCase()}
+                </div>
+              )}
+              <div className="flex-1 min-w-0">
+                <div className="text-xs font-medium truncate text-sidebar-foreground">
+                  {user.firstName || user.emailAddresses?.[0]?.emailAddress?.split("@")[0] || "Пользователь"}
+                </div>
+                <div className="text-[10px] text-muted-foreground/60 truncate">
+                  {user.emailAddresses?.[0]?.emailAddress}
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="rounded-2xl overflow-hidden" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)" }}>
             <button
               onClick={() => setSettingsOpen(true)}
@@ -216,6 +248,15 @@ export function Sidebar({ activeChatId, onSelectChat }: { activeChatId: number |
                 ? <><Sun size={14} className="shrink-0" /><span className="text-sm font-medium">Светлая тема</span></>
                 : <><Moon size={14} className="shrink-0" /><span className="text-sm font-medium">Тёмная тема</span></>
               }
+            </button>
+            <div style={{ height: "1px", background: "rgba(255,255,255,0.05)", margin: "0 10px" }} />
+            <button
+              onClick={handleSignOut}
+              className="w-full flex items-center gap-2.5 px-3 py-2.5 text-muted-foreground/70 hover:text-destructive hover:bg-white/5 transition-all text-left"
+              data-testid="button-sign-out"
+            >
+              <LogOut size={14} className="shrink-0" />
+              <span className="text-sm font-medium">Выйти</span>
             </button>
           </div>
         </div>

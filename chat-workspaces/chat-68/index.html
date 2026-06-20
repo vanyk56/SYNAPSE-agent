@@ -1,0 +1,432 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Алексей Иванов | Web Developer & Designer</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Подключаем шрифты и иконки Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- Навигационная панель -->
+    <header class="header">
+        <div class="container header-container">
+            <a href="#" class="logo">
+                <span class="logo-accent">&lt;</span>AI<span class="logo-accent">/&gt;</span>
+            </a>
+            <nav class="nav">
+                <ul class="nav-list">
+                    <li><a href="#about" class="nav-link active">Обо мне</a></li>
+                    <li><a href="#skills" class="nav-link">Навыки</a></li>
+                    <li><a href="#projects" class="nav-link">Проекты</a></li>
+                    <li><a href="#contacts" class="nav-link">Контакты</a></li>
+                </ul>
+            </nav>
+            <div class="nav-toggle" id="navToggle">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Главный экран (Hero) -->
+    <section class="hero" id="home">
+        <div class="hero-bg-glow"></div>
+        <div class="container hero-container">
+            <div class="hero-content">
+                <span class="hero-subtitle">Привет! Меня зовут</span>
+                <h1 class="hero-title">Алексей Иванов</h1>
+                <h2 class="hero-tagline">Frontend Developer & <span class="text-gradient">UI/UX Designer</span></h2>
+                <p class="hero-text">
+                    Создаю современные, высокопроизводительные и отзывчивые интерфейсы. Превращаю сложные идеи в элегантные и понятные цифровые продукты с акцентом на удобство пользователя.
+                </p>
+                <div class="hero-buttons">
+                    <a href="#projects" class="btn btn-primary">Мои работы</a>
+                    <a href="#contacts" class="btn btn-secondary">Связаться</a>
+                </div>
+            </div>
+            <div class="hero-avatar-container">
+                <div class="avatar-glow"></div>
+                <div class="avatar-frame">
+                    <!-- Заглушка красивого градиента вместо фото (или плейсхолдер) -->
+                    <div class="avatar-placeholder">
+                        <i class="fa-solid fa-code icon-hero"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Секция: Обо мне -->
+    <section class="about section" id="about">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-subtitle">Обо мне</span>
+                <h2 class="section-title">Мой путь & Философия</h2>
+                <div class="section-divider"></div>
+            </div>
+            <div class="about-grid">
+                <div class="about-text">
+                    <p>
+                        Я занимаюсь веб-разработкой уже более 3 лет. Моя страсть — это создание бесшовного пользовательского опыта, где эстетика встречается с высокой производительностью кода. Я убежден, что каждая деталь интерфейса имеет значение.
+                    </p>
+                    <p>
+                        Постоянно изучаю новые технологии и лучшие практики. В своей работе использую современные методологии разработки и стремлюсь писать чистый, поддерживаемый и семантический код.
+                    </p>
+                    <div class="about-stats">
+                        <div class="stat-item">
+                            <span class="stat-num">3+</span>
+                            <span class="stat-desc">года опыта</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-num">20+</span>
+                            <span class="stat-desc">проектов</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-num">100%</span>
+                            <span class="stat-desc">качество</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="about-qualities">
+                    <div class="quality-card">
+                        <div class="quality-icon"><i class="fa-solid fa-bolt"></i></div>
+                        <h3>Быстродействие</h3>
+                        <p>Оптимизирую ресурсы и код для мгновенной загрузки и плавности работы.</p>
+                    </div>
+                    <div class="quality-card">
+                        <div class="quality-icon"><i class="fa-solid fa-mobile-screen-button"></i></div>
+                        <h3>Адаптивность</h3>
+                        <p>Интерфейсы великолепно смотрятся на экранах любых размеров — от смартфонов до 4K.</p>
+                    </div>
+                    <div class="quality-card">
+                        <div class="quality-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+                        <h3>Внимание к деталям</h3>
+                        <p>Тщательная проработка микроанимаций, шрифтов и сетки.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Секция: Навыки -->
+    <section class="skills section" id="skills">
+        <div class="skills-bg-glow"></div>
+        <div class="container">
+            <div class="section-header">
+                <span class="section-subtitle">Стек</span>
+                <h2 class="section-title">Технологии и Навыки</h2>
+                <div class="section-divider"></div>
+            </div>
+            <div class="skills-grid">
+                <!-- Категория: Frontend -->
+                <div class="skills-category-card">
+                    <div class="card-header-icon"><i class="fa-solid fa-layer-group"></i></div>
+                    <h3>Frontend Development</h3>
+                    <div class="skills-list">
+                        <div class="skill-item">
+                            <div class="skill-info">
+                                <span>HTML5 / CSS3 / SCSS</span>
+                                <span>95%</span>
+                            </div>
+                            <div class="skill-bar"><div class="skill-progress" style="width: 95%;"></div></div>
+                        </div>
+                        <div class="skill-item">
+                            <div class="skill-info">
+                                <span>JavaScript (ES6+)</span>
+                                <span>90%</span>
+                            </div>
+                            <div class="skill-bar"><div class="skill-progress" style="width: 90%;"></div></div>
+                        </div>
+                        <div class="skill-item">
+                            <div class="skill-info">
+                                <span>React / Next.js</span>
+                                <span>85%</span>
+                            </div>
+                            <div class="skill-bar"><div class="skill-progress" style="width: 85%;"></div></div>
+                        </div>
+                        <div class="skill-item">
+                            <div class="skill-info">
+                                <span>Tailwind CSS</span>
+                                <span>90%</span>
+                            </div>
+                            <div class="skill-bar"><div class="skill-progress" style="width: 90%;"></div></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Категория: Инструменты & UX -->
+                <div class="skills-category-card">
+                    <div class="card-header-icon"><i class="fa-solid fa-screwdriver-wrench"></i></div>
+                    <h3>Инструменты & UX/UI</h3>
+                    <div class="skills-list">
+                        <div class="skill-item">
+                            <div class="skill-info">
+                                <span>Git / GitHub</span>
+                                <span>88%</span>
+                            </div>
+                            <div class="skill-bar"><div class="skill-progress" style="width: 88%;"></div></div>
+                        </div>
+                        <div class="skill-item">
+                            <div class="skill-info">
+                                <span>Figma (UI/UX design)</span>
+                                <span>85%</span>
+                            </div>
+                            <div class="skill-bar"><div class="skill-progress" style="width: 85%;"></div></div>
+                        </div>
+                        <div class="skill-item">
+                            <div class="skill-info">
+                                <span>Webpack / Vite</span>
+                                <span>80%</span>
+                            </div>
+                            <div class="skill-bar"><div class="skill-progress" style="width: 80%;"></div></div>
+                        </div>
+                        <div class="skill-item">
+                            <div class="skill-info">
+                                <span>SEO & Performance Opt.</span>
+                                <span>85%</span>
+                            </div>
+                            <div class="skill-bar"><div class="skill-progress" style="width: 85%;"></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Облако тегов дополнительных навыков -->
+            <div class="additional-skills">
+                <span class="badge">TypeScript</span>
+                <span class="badge">REST API</span>
+                <span class="badge">Redux Toolkit</span>
+                <span class="badge">Node.js Basics</span>
+                <span class="badge">Responsive Design</span>
+                <span class="badge">Accessibility (WCAG)</span>
+                <span class="badge">Clean Code</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Секция: Проекты -->
+    <section class="projects section" id="projects">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-subtitle">Портфолио</span>
+                <h2 class="section-title">Недавние Проекты</h2>
+                <div class="section-divider"></div>
+            </div>
+            <div class="projects-grid">
+                <!-- Проект 1 -->
+                <div class="project-card">
+                    <div class="project-image-box">
+                        <div class="project-img-placeholder p-gradient-1">
+                            <i class="fa-solid fa-bag-shopping"></i>
+                        </div>
+                        <div class="project-overlay">
+                            <a href="#" class="project-link" title="Посмотреть демо"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                            <a href="#" class="project-link" title="Код на GitHub"><i class="fa-brands fa-github"></i></a>
+                        </div>
+                    </div>
+                    <div class="project-info">
+                        <span class="project-tag">E-Commerce</span>
+                        <h3>CryptoPay Shop</h3>
+                        <p>Интернет-магазин цифровых товаров с интеграцией оплаты криптовалютой и личным кабинетом покупателя.</p>
+                        <div class="project-tech">
+                            <span>React</span>
+                            <span>Next.js</span>
+                            <span>Tailwind</span>
+                            <span>Web3</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Проект 2 -->
+                <div class="project-card">
+                    <div class="project-image-box">
+                        <div class="project-img-placeholder p-gradient-2">
+                            <i class="fa-solid fa-chart-line"></i>
+                        </div>
+                        <div class="project-overlay">
+                            <a href="#" class="project-link" title="Посмотреть демо"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                            <a href="#" class="project-link" title="Код на GitHub"><i class="fa-brands fa-github"></i></a>
+                        </div>
+                    </div>
+                    <div class="project-info">
+                        <span class="project-tag">SaaS / Dashboard</span>
+                        <h3>StatFlow Analytics</h3>
+                        <p>Интерактивный дашборд для визуализации бизнес-метрик с настраиваемыми графиками и экспортом отчетов.</p>
+                        <div class="project-tech">
+                            <span>TypeScript</span>
+                            <span>React</span>
+                            <span>Chart.js</span>
+                            <span>Framer Motion</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Проект 3 -->
+                <div class="project-card">
+                    <div class="project-image-box">
+                        <div class="project-img-placeholder p-gradient-3">
+                            <i class="fa-solid fa-mobile-screen"></i>
+                        </div>
+                        <div class="project-overlay">
+                            <a href="#" class="project-link" title="Посмотреть демо"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                            <a href="#" class="project-link" title="Код на GitHub"><i class="fa-brands fa-github"></i></a>
+                        </div>
+                    </div>
+                    <div class="project-info">
+                        <span class="project-tag">Landing Page</span>
+                        <h3>AeroSpace Agency</h3>
+                        <p>Концептуальный промо-сайт для космического туризма с интерактивной 3D-моделью и плавной прокруткой.</p>
+                        <div class="project-tech">
+                            <span>HTML5</span>
+                            <span>SCSS</span>
+                            <span>JS (ES6)</span>
+                            <span>GSAP</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Секция: Контакты -->
+    <section class="contacts section" id="contacts">
+        <div class="contacts-bg-glow"></div>
+        <div class="container">
+            <div class="section-header">
+                <span class="section-subtitle">Контакты</span>
+                <h2 class="section-title">Давайте создадим что-то крутое!</h2>
+                <div class="section-divider"></div>
+            </div>
+            <div class="contacts-grid">
+                <div class="contacts-info">
+                    <h3>Свяжитесь со мной</h3>
+                    <p>Я открыт для интересных предложений, удаленной работы или участия в ваших проектах. Просто напишите мне!</p>
+                    
+                    <div class="contact-links-list">
+                        <div class="contact-link-item">
+                            <div class="c-icon"><i class="fa-regular fa-envelope"></i></div>
+                            <div>
+                                <h4>Email</h4>
+                                <a href="mailto:alex.dev@example.com">alex.dev@example.com</a>
+                            </div>
+                        </div>
+                        <div class="contact-link-item">
+                            <div class="c-icon"><i class="fa-brands fa-telegram"></i></div>
+                            <div>
+                                <h4>Telegram</h4>
+                                <a href="https://t.me/example" target="_blank">@alex_frontend</a>
+                            </div>
+                        </div>
+                        <div class="contact-link-item">
+                            <div class="c-icon"><i class="fa-solid fa-location-dot"></i></div>
+                            <div>
+                                <h4>Локация</h4>
+                                <span>Москва (Возможен релокейт / удаленка)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="social-icons">
+                        <a href="#" aria-label="GitHub"><i class="fa-brands fa-github"></i></a>
+                        <a href="#" aria-label="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>
+                        <a href="#" aria-label="Habr Career"><i class="fa-solid fa-square-h"></i></a>
+                    </div>
+                </div>
+
+                <div class="contacts-form-box">
+                    <form class="contact-form" id="contactForm">
+                        <div class="form-group">
+                            <label for="name">Ваше имя</label>
+                            <input type="text" id="name" placeholder="Иван Иванов" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="email">Ваш Email</label>
+                            <input type="email" id="email" placeholder="ivan@example.com" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="message">Сообщение</label>
+                            <textarea id="message" rows="5" placeholder="Опишите ваш проект..." required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block">Отправить сообщение</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Подвал (Footer) -->
+    <footer class="footer-bottom">
+        <div class="container footer-container">
+            <p>&copy; 2024 Алексей Иванов. Все права защищены.</p>
+            <p>Made with <i class="fa-solid fa-heart" style="color: #ef4444;"></i> &amp; Web Technologies</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript для интерактивности -->
+    <script>
+        // Мобильное меню
+        const navToggle = document.getElementById('navToggle');
+        const nav = document.querySelector('.nav');
+
+        navToggle.addEventListener('click', () => {
+            navToggle.classList.toggle('active');
+            nav.classList.toggle('active');
+        });
+
+        // Закрытие мобильного меню при клике по ссылке
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', () => {
+                navToggle.classList.remove('active');
+                nav.classList.remove('active');
+            });
+        });
+
+        // Высота хедера для отступов при скролле
+        const header = document.querySelector('.header');
+        
+        // Переключение активного пункта меню при скролле
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.nav-link');
+
+        window.addEventListener('scroll', () => {
+            // Эффект хедера при скролле (блюр-эффект)
+            if (window.scrollY > 20) {
+                header.classList.add('header-scrolled');
+            } else {
+                header.classList.remove('header-scrolled');
+            }
+
+            let current = '';
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                const sectionHeight = section.clientHeight;
+                if (window.scrollY >= (sectionTop - header.clientHeight - 100)) {
+                    current = section.getAttribute('id');
+                }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href') === `#${current}`) {
+                    link.classList.add('active');
+                }
+            });
+        });
+
+        // Обработка формы
+        document.getElementById('contactForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            alert('Спасибо за ваше сообщение! Это демонстрационная форма, в реальности здесь будет настроен бекенд-обработчик или отправка через API.');
+            e.target.reset();
+        });
+    </script>
+</body>
+</html>

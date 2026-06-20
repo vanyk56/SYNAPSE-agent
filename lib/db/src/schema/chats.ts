@@ -4,6 +4,7 @@ import { z } from "zod/v4";
 
 export const chatsTable = pgTable("chats", {
   id: serial("id").primaryKey(),
+  userId: text("user_id"),
   title: text("title").notNull(),
   model: text("model").notNull().default("anthropic/claude-3.5-sonnet"),
   createdAt: timestamp("created_at").notNull().defaultNow(),

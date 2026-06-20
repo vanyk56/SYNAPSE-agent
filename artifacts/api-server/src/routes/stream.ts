@@ -5,6 +5,7 @@ import path from "path";
 import fs from "fs/promises";
 import { exec } from "child_process";
 import { promisify } from "util";
+import { requireAuth } from "../middlewares/requireAuth";
 
 const execAsync = promisify(exec);
 
@@ -169,6 +170,13 @@ WORKFLOW FOR EVERY CODING TASK
 6. Add <run_command> for setup steps
 7. Before git push: <scan_secrets/> first
 8. Summarize what was created
+
+⚠️ CRITICAL FILE CREATION RULES — READ CAREFULLY:
+- If the user's request mentions MULTIPLE files (e.g. "index.html + style.css" or "backend + frontend"), you MUST create ALL of them in a SINGLE response using multiple <create_file> blocks back-to-back.
+- NEVER say "I've created index.html, now let me create style.css" without IMMEDIATELY outputting the <create_file path="style.css"> block IN THE SAME RESPONSE.
+- NEVER omit, abbreviate, or truncate file contents. Every file must be COMPLETE and RUNNABLE.
+- ALWAYS close every <create_file> tag with </create_file> before moving to the next file.
+- If you write "Создаю style.css", the next lines MUST contain the complete <create_file path="style.css">...</create_file> block.
 
 ═══════════════════════════════════════════
 STYLE RULES
@@ -1022,7 +1030,7 @@ async function generateTitle(userMessage: string, apiKey: string): Promise<strin
   }
 }
 
-router.post("/chats/:id/stream", async (req, res) => {
+router.post("/chats/:id/stream", requireAuth, async (req, res) => {
   const chatId = parseInt(req.params.id);
   const { content, images } = req.body as { content: string; images?: string[] };
 
@@ -1138,7 +1146,7 @@ router.post("/chats/:id/stream", async (req, res) => {
           model: activeModel,
           messages,
           stream: true,
-          max_tokens: 8192,
+          max_tokens: 16384,
         }),
       });
     } catch (fetchErr) {
@@ -1166,6 +1174,8 @@ router.post("/chats/:id/stream", async (req, res) => {
     const decoder = new TextDecoder();
     let buffer = "";
     let writingFile = false;
+    let lastWrittenFile = "";
+    let filesWritten = 0;
 
     send({ type: "status", status: "Генерирую ответ..." });
 
@@ -1193,14 +1203,34 @@ router.post("/chats/:id/stream", async (req, res) => {
             fullContent += delta;
             tokenCount += estimateTokens(delta);
 
-            const inFileNow = fullContent.includes("<create_file") && !fullContent.includes("</create_file>");
+            // Detect current file being written
+            const openTagMatch = fullContent.match(/<create_file\s+path="([^"]+)">/g);
+            const closeCount = (fullContent.match(/<\/create_file>/g) || []).length;
+            const openCount = openTagMatch ? openTagMatch.length : 0;
+            const inFileNow = openCount > closeCount;
+
             if (inFileNow && !writingFile) {
               writingFile = true;
-              send({ type: "status", status: "Пишу код файла..." });
-            } else if (!inFileNow && writingFile && fullContent.includes("</create_file>")) {
+              // Extract the current file being written
+              const allOpens = [...fullContent.matchAll(/<create_file\s+path="([^"]+)">/g)];
+              const currentFile = allOpens[allOpens.length - 1]?.[1] || "";
+              lastWrittenFile = currentFile;
+              filesWritten = openCount;
+              const label = currentFile ? `Записываю ${currentFile}...` : "Пишу код файла...";
+              send({ type: "status", status: label });
+            } else if (!inFileNow && writingFile) {
               writingFile = false;
-              send({ type: "status", status: "Файл готов ✓" });
-            } else if (fullContent.includes("<run_command>") && !fullContent.includes("</run_command>")) {
+              const doneLabel = lastWrittenFile ? `${lastWrittenFile} готов ✓` : "Файл готов ✓";
+              send({ type: "status", status: doneLabel });
+            } else if (inFileNow && writingFile && openCount > filesWritten) {
+              // Moved to a new file
+              filesWritten = openCount;
+              const allOpens = [...fullContent.matchAll(/<create_file\s+path="([^"]+)">/g)];
+              const currentFile = allOpens[allOpens.length - 1]?.[1] || "";
+              lastWrittenFile = currentFile;
+              const label = currentFile ? `Записываю ${currentFile}...` : "Пишу код файла...";
+              send({ type: "status", status: label });
+            } else if (!inFileNow && !writingFile && fullContent.includes("<run_command>") && !fullContent.includes("</run_command>")) {
               send({ type: "status", status: "Подготавливаю команду..." });
             }
 
@@ -1248,7 +1278,7 @@ router.post("/chats/:id/stream", async (req, res) => {
             "HTTP-Referer": "https://synapse-agent.replit.app",
             "X-Title": "SYNAPSE AGENT",
           },
-          body: JSON.stringify({ model: activeModel, messages: messagesWithTools, stream: true, max_tokens: 8192 }),
+          body: JSON.stringify({ model: activeModel, messages: messagesWithTools, stream: true, max_tokens: 16384 }),
         });
       } catch {
         send({ type: "status", status: "⏱️ Таймаут финального ответа" });
@@ -1293,9 +1323,11 @@ router.post("/chats/:id/stream", async (req, res) => {
     }
 
     // Auto-create files on the server side after streaming
+    // Process complete tags first
     const fileRe = /<create_file\s+path="([^"]+)">([\s\S]*?)<\/create_file>/g;
     let fm;
     const createdFiles: string[] = [];
+    const createdPaths = new Set<string>();
     while ((fm = fileRe.exec(fullContent)) !== null) {
       const [, filePath, fileContent] = fm;
       try {
@@ -1303,8 +1335,28 @@ router.post("/chats/:id/stream", async (req, res) => {
         await fs.mkdir(path.dirname(fullFilePath), { recursive: true });
         await fs.writeFile(fullFilePath, fileContent, "utf-8");
         createdFiles.push(filePath);
+        createdPaths.add(filePath);
+        req.log.info({ filePath, bytes: fileContent.length }, "Auto-created file");
       } catch (err) {
         req.log.error({ err, filePath }, "Failed to auto-create file");
+      }
+    }
+
+    // Handle unclosed <create_file> at the very end (truncated by max_tokens)
+    const unclosedMatch = fullContent.match(/<create_file\s+path="([^"]+)">([\s\S]*)$/);
+    if (unclosedMatch) {
+      const [, filePath, partialContent] = unclosedMatch;
+      // Only save if not already saved and has meaningful content (>10 chars)
+      if (!createdPaths.has(filePath) && partialContent.trim().length > 10) {
+        try {
+          const fullFilePath = safePath(filePath, chatRoot);
+          await fs.mkdir(path.dirname(fullFilePath), { recursive: true });
+          await fs.writeFile(fullFilePath, partialContent, "utf-8");
+          createdFiles.push(filePath);
+          req.log.warn({ filePath, bytes: partialContent.length }, "Saved unclosed (truncated) file");
+        } catch (err) {
+          req.log.error({ err, filePath }, "Failed to save unclosed file");
+        }
       }
     }
 

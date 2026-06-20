@@ -4,7 +4,7 @@ import remarkGfm from "remark-gfm";
 import {
   useListMessages, useGetChat,
   getListMessagesQueryKey, getGetChatQueryKey,
-  useWriteFile, useExecuteCommand
+  useExecuteCommand
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getListChatsQueryKey } from "@workspace/api-client-react";
@@ -126,7 +126,7 @@ function CommandConfirmBadge({
 }
 
 /* ─────────────── File action badge ─────────────── */
-function FileActionBadge({ label }: { label: string }) {
+function FileActionBadge({ label, chatId, streamingLabel }: { label: string; chatId?: number; streamingLabel?: string }) {
   const [showPreview, setShowPreview] = useState(false);
   const isHtml = label.endsWith(".html") || label.endsWith(".htm");
 
@@ -135,10 +135,16 @@ function FileActionBadge({ label }: { label: string }) {
       <div className="inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1.5 rounded-xl font-sans my-1 border"
         style={{ background: "rgba(59,130,246,0.08)", borderColor: "rgba(59,130,246,0.2)", color: "rgba(147,197,253,0.8)" }}>
         <Loader2 size={10} className="animate-spin shrink-0" />
-        Записываю файл...
+        {streamingLabel ? `Записываю ${streamingLabel}...` : "Записываю файл..."}
       </div>
     );
   }
+
+  // Build preview URL: use workspace route if chatId is known (supports relative CSS/JS imports)
+  const previewUrl = chatId
+    ? `/api/workspace/${chatId}/${label}`
+    : `/api/preview-file?path=${encodeURIComponent(label)}`;
+
   return (
     <div className="my-1.5">
       <div className="inline-flex items-center gap-1.5">
@@ -167,9 +173,9 @@ function FileActionBadge({ label }: { label: string }) {
             <ExternalLink size={9} /> HTML Превью — {label}
           </div>
           <iframe
-            src={`/api/preview-file?path=${encodeURIComponent(label)}`}
+            src={previewUrl}
             className="w-full"
-            style={{ height: 320, border: "none", background: "white" }}
+            style={{ height: 380, border: "none", background: "white" }}
             sandbox="allow-scripts allow-same-origin"
             title={`Превью ${label}`}
           />
@@ -230,7 +236,7 @@ interface ContentPart {
   toolKind?: ToolKind;
 }
 
-function parseContent(content: string): ContentPart[] {
+function parseContent(content: string, isStreaming = false): ContentPart[] {
   const actions: ContentPart[] = [];
   let remaining = content;
 
@@ -316,9 +322,17 @@ function parseContent(content: string): ContentPart[] {
     return `\n__ACT_${actions.length - 1}__\n`;
   });
 
-  // Partial/unclosed tags during streaming → animated indicators
-  remaining = remaining.replace(/<create_file\s[^>]*>[\s\S]*$/, "\n__WRITING_FILE__\n");
-  remaining = remaining.replace(/<run_command>[\s\S]*$/, "\n__WRITING_CMD__\n");
+  // Partial/unclosed tags — only show during active streaming, NOT in saved messages
+  if (isStreaming) {
+    remaining = remaining.replace(/<create_file\s+path="([^"]+)"[^>]*>[\s\S]*$/, (_, fname) =>
+      `\n__WRITING_FILE:${fname}__\n`
+    );
+    remaining = remaining.replace(/<run_command>[\s\S]*$/, "\n__WRITING_CMD__\n");
+  } else {
+    // Strip any dangling partial tags from stored messages (truncated by max_tokens)
+    remaining = remaining.replace(/<create_file\s[^>]*>[\s\S]*$/, "");
+    remaining = remaining.replace(/<run_command>[\s\S]*$/, "");
+  }
 
   const result: ContentPart[] = [];
   const re = /```(\w*)\n?([\s\S]*?)```/g;
@@ -334,14 +348,19 @@ function parseContent(content: string): ContentPart[] {
 }
 
 function splitPlaceholders(text: string, actions: ContentPart[]): ContentPart[] {
-  const re = /__ACT_(\d+)__|__WRITING_FILE__|__WRITING_CMD__/g;
+  const re = /__ACT_(\d+)__|__WRITING_FILE:([^_]*)__|__WRITING_FILE__|__WRITING_CMD__/g;
   const segs: ContentPart[] = [];
   let last = 0; let m;
   while ((m = re.exec(text)) !== null) {
     if (m.index > last) segs.push({ type: "text", content: text.slice(last, m.index) });
-    if (m[0] === "__WRITING_FILE__") segs.push({ type: "file", content: "", label: "__streaming__" });
-    else if (m[0] === "__WRITING_CMD__") segs.push({ type: "cmd", content: "__streaming__", label: "__streaming__" });
-    else {
+    if (m[0] === "__WRITING_FILE__") {
+      segs.push({ type: "file", content: "", label: "__streaming__" });
+    } else if (m[0].startsWith("__WRITING_FILE:")) {
+      // m[2] contains the filename extracted from the tag
+      segs.push({ type: "file", content: m[2] || "", label: "__streaming__" });
+    } else if (m[0] === "__WRITING_CMD__") {
+      segs.push({ type: "cmd", content: "__streaming__", label: "__streaming__" });
+    } else {
       const act = actions[parseInt(m[1])];
       if (act) segs.push(act);
     }
@@ -447,20 +466,31 @@ function MarkdownText({ content }: { content: string }) {
 }
 
 function MessageContent({
-  content, chatId, pendingCmds, onCmdStateChange
+  content, chatId, isStreaming, pendingCmds, onCmdStateChange
 }: {
   content: string;
   chatId?: number;
+  isStreaming?: boolean;
   pendingCmds?: Map<string, RunCmd>;
   onCmdStateChange?: (cmd: string, state: CmdState, out?: string, code?: number) => void;
 }) {
-  const parts = parseContent(content);
+  const parts = parseContent(content, isStreaming);
   return (
     <>
       {parts.map((p, i) => {
         if (!p || typeof p !== "object" || !("type" in p)) return null;
         if (p.type === "code") return <CodeBlock key={i} code={p.content} lang={p.lang} />;
-        if (p.type === "file") return <FileActionBadge key={i} label={p.label || p.content} />;
+        if (p.type === "file") {
+          const isStreamingBadge = p.label === "__streaming__";
+          return (
+            <FileActionBadge
+              key={i}
+              label={isStreamingBadge ? "__streaming__" : (p.label || p.content)}
+              chatId={chatId}
+              streamingLabel={isStreamingBadge ? p.content : undefined}
+            />
+          );
+        }
         if (p.type === "toolcall" && p.toolKind) {
           return <ToolCallBadge key={i} kind={p.toolKind} content={p.content} />;
         }
@@ -496,7 +526,6 @@ export function ChatArea({ chatId, onFilesCreated }: { chatId: number | null; on
     query: { enabled: !!chatId, queryKey: getGetChatQueryKey(chatId || 0) }
   });
   const { streamMessage, isStreaming, streamContent, streamStatus, lastFullContent, cancelStream } = useStreamChat(chatId, onFilesCreated);
-  const writeFile = useWriteFile();
 
   const [input, setInput] = useState("");
   const [showCompletion, setShowCompletion] = useState(false);
@@ -514,26 +543,18 @@ export function ChatArea({ chatId, onFilesCreated }: { chatId: number | null; on
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, streamContent]);
 
-  // Detect stream completion → burst + auto-create files
+  // Detect stream completion → show burst animation, refresh queries
   useEffect(() => {
     if (prevStreamingRef.current && !isStreaming && lastFullContent) {
       setShowCompletion(true);
       setTimeout(() => setShowCompletion(false), 2400);
-      autoExecute(lastFullContent);
       queryClient.invalidateQueries({ queryKey: getGetChatQueryKey(chatId || 0) });
       queryClient.invalidateQueries({ queryKey: getListChatsQueryKey() });
     }
     prevStreamingRef.current = isStreaming;
-  }, [isStreaming, lastFullContent]);
+  }, [isStreaming, lastFullContent, chatId, queryClient]);
 
-  const autoExecute = useCallback((content: string) => {
-    const fileRe = /<create_file\s+path="([^"]+)">([\s\S]*?)<\/create_file>/g;
-    let m;
-    while ((m = fileRe.exec(content)) !== null) {
-      const [, filePath, fileContent] = m;
-      writeFile.mutate({ data: { path: filePath, content: fileContent } });
-    }
-  }, [writeFile]);
+  // File creation is handled exclusively by the server (stream.ts) — no client-side duplicate writes
 
   const handleCmdState = useCallback((msgId: number, cmd: string, state: CmdState, out?: string, code?: number) => {
     setCmdStates(prev => {
@@ -677,7 +698,7 @@ export function ChatArea({ chatId, onFilesCreated }: { chatId: number | null; on
           <div className="flex justify-start">
             <div className="max-w-[82%] min-w-0 overflow-hidden rounded-2xl px-4 py-3 bg-black/18 border border-white/6 backdrop-blur-sm border-l-2 border-l-accent/50">
               {streamContent
-                ? <MessageContent content={streamContent} />
+                ? <MessageContent content={streamContent} isStreaming={true} chatId={chatId ?? undefined} />
                 : (
                   <div className="flex items-center gap-2 py-1">
                     <OctopusIcon swimming size={32} />

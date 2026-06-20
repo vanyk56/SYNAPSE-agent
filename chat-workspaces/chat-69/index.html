@@ -1,0 +1,372 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Алексей Петров — Веб-разработчик</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <!-- Навигация -->
+    <nav class="navbar">
+        <div class="container nav-content">
+            <a href="#" class="logo">&lt;AP /&gt;</a>
+            <ul class="nav-links">
+                <li><a href="#about">Обо мне</a></li>
+                <li><a href="#skills">Навыки</a></li>
+                <li><a href="#projects">Проекты</a></li>
+                <li><a href="#contacts">Контакты</a></li>
+            </ul>
+            <button class="burger" id="burger" aria-label="Меню">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <header class="hero" id="hero">
+        <div class="hero-bg-shapes">
+            <div class="shape shape-1"></div>
+            <div class="shape shape-2"></div>
+            <div class="shape shape-3"></div>
+        </div>
+        <div class="container hero-content">
+            <div class="hero-avatar">
+                <div class="avatar-ring"></div>
+                <div class="avatar-placeholder">АП</div>
+            </div>
+            <p class="hero-greeting">Привет, я</p>
+            <h1 class="hero-name">Алексей Петров</h1>
+            <p class="hero-role">Fullstack <span class="gradient-text">веб-разработчик</span></p>
+            <p class="hero-desc">Создаю быстрые, красивые и удобные веб-приложения. 5+ лет опыта в коммерческой разработке.</p>
+            <div class="hero-buttons">
+                <a href="#projects" class="btn btn-primary">Мои проекты</a>
+                <a href="#contacts" class="btn btn-outline">Связаться</a>
+            </div>
+            <div class="hero-stats">
+                <div class="stat">
+                    <span class="stat-number">50+</span>
+                    <span class="stat-label">Проектов</span>
+                </div>
+                <div class="stat-divider"></div>
+                <div class="stat">
+                    <span class="stat-number">5+</span>
+                    <span class="stat-label">Лет опыта</span>
+                </div>
+                <div class="stat-divider"></div>
+                <div class="stat">
+                    <span class="stat-number">30+</span>
+                    <span class="stat-label">Клиентов</span>
+                </div>
+            </div>
+        </div>
+        <div class="scroll-indicator">
+            <span>Scroll</span>
+            <div class="scroll-line"></div>
+        </div>
+    </header>
+
+    <!-- Обо мне -->
+    <section class="section" id="about">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-tag">Знакомство</span>
+                <h2 class="section-title">Обо мне</h2>
+                <div class="section-line"></div>
+            </div>
+            <div class="about-grid">
+                <div class="about-card glass-card">
+                    <div class="about-icon">🎯</div>
+                    <h3>Миссия</h3>
+                    <p>Превращать сложные идеи в простые и элегантные цифровые решения, которые приносят реальную пользу пользователям и бизнесу.</p>
+                </div>
+                <div class="about-card glass-card">
+                    <div class="about-icon">🚀</div>
+                    <h3>Подход</h3>
+                    <p>Чистый код, современные технологии, внимание к деталям. Каждый проект — это возможность создать что-то выдающееся.</p>
+                </div>
+                <div class="about-card glass-card">
+                    <div class="about-icon">💡</div>
+                    <h3>Философия</h3>
+                    <p>Постоянное обучение и развитие. Следую за трендами, но выбираю проверенные решения для каждого конкретного проекта.</p>
+                </div>
+            </div>
+            <div class="about-text glass-card">
+                <p>Я — fullstack-разработчик из Москвы. Специализируюсь на создании веб-приложений с использованием <strong>React</strong>, <strong>Node.js</strong> и <strong>TypeScript</strong>. За свою карьеру я работал с компаниями разного масштаба — от стартапов до крупных корпораций.</p>
+                <p>В свободное время веду технический блог, участвую в open-source проектах и mentoring начинающих разработчиков.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Навыки -->
+    <section class="section section-alt" id="skills">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-tag">Технологии</span>
+                <h2 class="section-title">Навыки</h2>
+                <div class="section-line"></div>
+            </div>
+            <div class="skills-grid">
+                <div class="skill-category glass-card">
+                    <div class="skill-cat-header">
+                        <span class="skill-cat-icon">🎨</span>
+                        <h3>Frontend</h3>
+                    </div>
+                    <div class="skill-tags">
+                        <span class="skill-tag">HTML5</span>
+                        <span class="skill-tag">CSS3 / SCSS</span>
+                        <span class="skill-tag">JavaScript</span>
+                        <span class="skill-tag">TypeScript</span>
+                        <span class="skill-tag">React</span>
+                        <span class="skill-tag">Next.js</span>
+                        <span class="skill-tag">Vue.js</span>
+                        <span class="skill-tag">Tailwind CSS</span>
+                    </div>
+                </div>
+                <div class="skill-category glass-card">
+                    <div class="skill-cat-header">
+                        <span class="skill-cat-icon">⚙️</span>
+                        <h3>Backend</h3>
+                    </div>
+                    <div class="skill-tags">
+                        <span class="skill-tag">Node.js</span>
+                        <span class="skill-tag">Express</span>
+                        <span class="skill-tag">NestJS</span>
+                        <span class="skill-tag">Python</span>
+                        <span class="skill-tag">PostgreSQL</span>
+                        <span class="skill-tag">MongoDB</span>
+                        <span class="skill-tag">Redis</span>
+                        <span class="skill-tag">GraphQL</span>
+                    </div>
+                </div>
+                <div class="skill-category glass-card">
+                    <div class="skill-cat-header">
+                        <span class="skill-cat-icon">🛠</span>
+                        <h3>DevOps & Tools</h3>
+                    </div>
+                    <div class="skill-tags">
+                        <span class="skill-tag">Git</span>
+                        <span class="skill-tag">Docker</span>
+                        <span class="skill-tag">CI/CD</span>
+                        <span class="skill-tag">AWS</span>
+                        <span class="skill-tag">Nginx</span>
+                        <span class="skill-tag">Linux</span>
+                        <span class="skill-tag">Figma</span>
+                        <span class="skill-tag">Webpack / Vite</span>
+                    </div>
+                </div>
+            </div>
+            <div class="skill-bars glass-card">
+                <h3 class="skill-bars-title">Уровень владения</h3>
+                <div class="bar-item">
+                    <div class="bar-header"><span>JavaScript / TypeScript</span><span>95%</span></div>
+                    <div class="bar-track"><div class="bar-fill" style="--width: 95%"></div></div>
+                </div>
+                <div class="bar-item">
+                    <div class="bar-header"><span>React / Next.js</span><span>90%</span></div>
+                    <div class="bar-track"><div class="bar-fill" style="--width: 90%"></div></div>
+                </div>
+                <div class="bar-item">
+                    <div class="bar-header"><span>Node.js / Express</span><span>88%</span></div>
+                    <div class="bar-track"><div class="bar-fill" style="--width: 88%"></div></div>
+                </div>
+                <div class="bar-item">
+                    <div class="bar-header"><span>Python</span><span>75%</span></div>
+                    <div class="bar-track"><div class="bar-fill" style="--width: 75%"></div></div>
+                </div>
+                <div class="bar-item">
+                    <div class="bar-header"><span>DevOps / Cloud</span><span>70%</span></div>
+                    <div class="bar-track"><div class="bar-fill" style="--width: 70%"></div></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Проекты -->
+    <section class="section" id="projects">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-tag">Портфолио</span>
+                <h2 class="section-title">Проекты</h2>
+                <div class="section-line"></div>
+            </div>
+            <div class="projects-grid">
+                <article class="project-card glass-card">
+                    <div class="project-image">
+                        <div class="project-placeholder" style="--hue: 250">
+                            <span>🛒</span>
+                        </div>
+                        <div class="project-overlay">
+                            <a href="#" class="project-link" title="Демо">🔗 Демо</a>
+                            <a href="#" class="project-link" title="Код">📂 Код</a>
+                        </div>
+                    </div>
+                    <div class="project-info">
+                        <h3>E-Commerce Platform</h3>
+                        <p>Полнофункциональный интернет-магазин с каталогом, корзиной, оплатой и панелью администратора.</p>
+                        <div class="project-tech">
+                            <span>Next.js</span><span>Stripe</span><span>PostgreSQL</span><span>Prisma</span>
+                        </div>
+                    </div>
+                </article>
+                <article class="project-card glass-card">
+                    <div class="project-image">
+                        <div class="project-placeholder" style="--hue: 160">
+                            <span>💬</span>
+                        </div>
+                        <div class="project-overlay">
+                            <a href="#" class="project-link" title="Демо">🔗 Демо</a>
+                            <a href="#" class="project-link" title="Код">📂 Код</a>
+                        </div>
+                    </div>
+                    <div class="project-info">
+                        <h3>Messenger App</h3>
+                        <p>Real-time мессенджер с поддержкой групповых чатов, обмена файлами и видеозвонков.</p>
+                        <div class="project-tech">
+                            <span>React</span><span>Socket.io</span><span>Node.js</span><span>WebRTC</span>
+                        </div>
+                    </div>
+                </article>
+                <article class="project-card glass-card">
+                    <div class="project-image">
+                        <div class="project-placeholder" style="--hue: 30">
+                            <span>📊</span>
+                        </div>
+                        <div class="project-overlay">
+                            <a href="#" class="project-link" title="Демо">🔗 Демо</a>
+                            <a href="#" class="project-link" title="Код">📂 Код</a>
+                        </div>
+                    </div>
+                    <div class="project-info">
+                        <h3>Analytics Dashboard</h3>
+                        <p>Интерактивный дашборд аналитики с графиками, фильтрацией данных и экспортом отчётов.</p>
+                        <div class="project-tech">
+                            <span>Vue.js</span><span>D3.js</span><span>Express</span><span>MongoDB</span>
+                        </div>
+                    </div>
+                </article>
+                <article class="project-card glass-card">
+                    <div class="project-image">
+                        <div class="project-placeholder" style="--hue: 340">
+                            <span>🤖</span>
+                        </div>
+                        <div class="project-overlay">
+                            <a href="#" class="project-link" title="Демо">🔗 Демо</a>
+                            <a href="#" class="project-link" title="Код">📂 Код</a>
+                        </div>
+                    </div>
+                    <div class="project-info">
+                        <h3>AI Content Generator</h3>
+                        <p>SaaS-приложение для генерации текстов и изображений с помощью нейросетей, подписки и API.</p>
+                        <div class="project-tech">
+                            <span>Next.js</span><span>OpenAI</span><span>Redis</span><span>AWS</span>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- Контакты -->
+    <section class="section section-alt" id="contacts">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-tag">Связь</span>
+                <h2 class="section-title">Контакты</h2>
+                <div class="section-line"></div>
+            </div>
+            <div class="contacts-grid">
+                <div class="contact-card glass-card">
+                    <div class="contact-icon">📧</div>
+                    <h3>Email</h3>
+                    <a href="mailto:alex@example.com" class="contact-link">alex@example.com</a>
+                </div>
+                <div class="contact-card glass-card">
+                    <div class="contact-icon">💼</div>
+                    <h3>Telegram</h3>
+                    <a href="https://t.me/alexdev" class="contact-link" target="_blank">@alexdev</a>
+                </div>
+                <div class="contact-card glass-card">
+                    <div class="contact-icon">🐙</div>
+                    <h3>GitHub</h3>
+                    <a href="https://github.com/alexdev" class="contact-link" target="_blank">github.com/alexdev</a>
+                </div>
+                <div class="contact-card glass-card">
+                    <div class="contact-icon">💼</div>
+                    <h3>LinkedIn</h3>
+                    <a href="https://linkedin.com/in/alexdev" class="contact-link" target="_blank">linkedin.com/in/alexdev</a>
+                </div>
+            </div>
+            <div class="cta-box glass-card">
+                <h2>Давайте создадим что-то великое вместе!</h2>
+                <p>Открыт для фриланс-проектов и предложений о сотрудничестве.</p>
+                <a href="mailto:alex@example.com" class="btn btn-primary btn-lg">Написать мне</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Футер -->
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2025 Алексей Петров. Сделано с ❤️ и чистым кодом.</p>
+        </div>
+    </footer>
+
+    <!-- Кнопка наверх -->
+    <button class="scroll-top" id="scrollTop" aria-label="Наверх">↑</button>
+
+    <script>
+        // Бургер-меню
+        const burger = document.getElementById('burger');
+        const navLinks = document.querySelector('.nav-links');
+        burger.addEventListener('click', () => {
+            navLinks.classList.toggle('active');
+            burger.classList.toggle('active');
+        });
+        document.querySelectorAll('.nav-links a').forEach(link => {
+            link.addEventListener('click', () => {
+                navLinks.classList.remove('active');
+                burger.classList.remove('active');
+            });
+        });
+
+        // Кнопка наверх
+        const scrollTopBtn = document.getElementById('scrollTop');
+        window.addEventListener('scroll', () => {
+            scrollTopBtn.classList.toggle('visible', window.scrollY > 500);
+        });
+        scrollTopBtn.addEventListener('click', () => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        // Анимация появления элементов при скролле
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, { threshold: 0.1 });
+
+        document.querySelectorAll('.glass-card, .section-header, .bar-item').forEach(el => {
+            el.classList.add('fade-in');
+            observer.observe(el);
+        });
+
+        // Анимация полос навыков
+        const barObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.querySelector('.bar-fill').classList.add('animate');
+                }
+            });
+        }, { threshold: 0.5 });
+
+        document.querySelectorAll('.bar-item').forEach(el => barObserver.observe(el));
+    </script>
+</body>
+</html>
